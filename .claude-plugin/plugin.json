@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "token-router",
+  "displayName": "Token Router",
+  "version": "1.0.0",
+  "description": "Choisit automatiquement le modèle et le niveau d'effort adaptés à chaque tâche (qualité d'abord, puis tokens), route les sous-agents, et écrit un document de passation avant chaque changement de modèle.",
+  "author": {
+    "name": "gphinees"
+  },
+  "repository": "https://github.com/gphinees/Claude-Code-Token-Router",
+  "license": "MIT",
+  "keywords": ["model-routing", "effort", "subagents", "handoff", "cost", "tokens"]
+}

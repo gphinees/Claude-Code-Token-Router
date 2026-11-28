@@ -1,0 +1,151 @@
+{
+  "_doc": "Default routing policy. Each tier = (model alias, effort). Sources: platform.claude.com/docs/fr/about-claude/models/choosing-a-model and .../optimizing-for-cost-and-intelligence. Patterns are matched against lowercase, accent-stripped text. A project can override any key in .claude/token-router.json.",
+
+  "models": {
+    "haiku":  { "id": "claude-haiku-5-5",  "rank": 0, "label": "Claude Haiku 5.5",  "default_effort": "medium" },
+    "sonnet": { "id": "claude-sonnet-5-5", "rank": 1, "label": "Claude Sonnet 5.5", "default_effort": "high" },
+    "opus":   { "id": "claude-opus-5-5",   "rank": 2, "label": "Claude Opus 5.5",   "default_effort": "medium" },
+    "fable":  { "id": "claude-fable-5-2",  "rank": 3, "label": "Claude Fable 5.2",  "default_effort": "high" }
+  },
+
+  "tiers": [
+    { "id": 0, "name": "trivial",  "model": "haiku",  "effort": "low",    "why": "Mechanical, local, easy-to-check change: lowest price and latency (Haiku 5.5, low effort)." },
+    { "id": 1, "name": "explore",  "model": "haiku",  "effort": "medium", "why": "Search / read / summary: the docs name Haiku 5.5 for sub-agent and high-volume tasks (default effort medium)." },
+    { "id": 2, "name": "routine",  "model": "sonnet", "effort": "high",   "why": "Well-specified everyday coding/writing, checkable by tests: Sonnet 5.5 at its default effort high (~Opus low on quality, cheaper per task)." },
+    { "id": 3, "name": "standard", "model": "opus",   "effort": "medium", "why": "Default agentic coding: 'most workloads start with Claude Opus 5.5' at its default effort medium." },
+    { "id": 4, "name": "complex",  "model": "opus",   "effort": "high",   "why": "Architecture, hard debugging, risky code: raise effort before changing model; 'use a minimum of high for intelligence-sensitive work'." },
+    { "id": 5, "name": "critical", "model": "opus",   "effort": "xhigh",  "why": "Critical, very hard: Opus 5.5 xhigh before escalating to Fable (choosing-a-model, option 2, step 5)." },
+    { "id": 6, "name": "frontier", "model": "fable",  "effort": "high",   "why": "Long-horizon / deep research or Opus xhigh insufficient: Fable 5.2, start at high (xhigh only if a gain is measured)." }
+  ],
+
+  "default_tier": 3,
+
+  "kinds": [
+    { "name": "trivial", "tier": 0, "specificity": 3, "patterns": [
+      "\\b(typo|faute de frappe|coquille|orthographe|spelling)\\b",
+      "\\b(renomme|rename)\\b.{0,40}\\b(variable|fonction|function|fichier|file|champ|field|classe|class)\\b",
+      "\\b(indentation|reformate|reformat|formatte|formate le|run prettier|lance prettier|black|gofmt)\\b",
+      "\\b(bump|incremente) (la )?version\\b",
+      "\\b(supprime|remove|delete) (ce|cet|cette|le|la|the|this) (commentaire|comment|log|print|import)\\b",
+      "\\b(quelle heure|what time|ping)\\b"
+    ]},
+    { "name": "explore", "tier": 1, "specificity": 2, "patterns": [
+      "\\b(ou (est|se trouve|sont)|where (is|are|does)|trouve|find|cherche|search|grep|localise|locate)\\b",
+      "\\b(liste|list|enumere|inventaire|inventory)\\b.{0,30}\\b(fichiers|files|fonctions|functions|endpoints|routes|dependances|dependencies|tests)\\b",
+      "\\b(resume|summari[sz]e|recapitule|tl;?dr|explique (moi )?(ce|cette|le|la)|what does .{0,40} do|que fait)\\b",
+      "\\b(explore|parcours|survole|overview|vue d'ensemble|cartographie)\\b",
+      "\\b(lis|read|lire) (le|la|les|the)? ?(fichier|file|logs?|doc)\\b"
+    ]},
+    { "name": "docs", "tier": 2, "specificity": 2, "patterns": [
+      "\\b(readme|changelog|docstring|jsdoc|commentaires?|comments?|documentation|documente|document the)\\b",
+      "\\b(redige|ecris|write) (un|une|le|la|a|the)? ?(mail|email|message de commit|commit message|release notes|notes de version|guide)\\b"
+    ]},
+    { "name": "tests", "tier": 2, "specificity": 2, "patterns": [
+      "\\b(ajoute|ecris|write|add)\\b.{0,30}\\b(tests?|unit tests?|tests? unitaires?|test case|cas de test)\\b",
+      "\\b(fix|corrige|repare)\\b.{0,20}\\b(lint|linter|eslint|flake8|ruff|mypy|type errors?|erreurs? de type|warnings?)\\b"
+    ]},
+    { "name": "routine-code", "tier": 2, "specificity": 2, "patterns": [
+      "\\b(ajoute|add)\\b.{0,25}\\b(champ|field|colonne|column|parametre|parameter|option|flag|endpoint|route|bouton|button)\\b",
+      "\\b(boilerplate|scaffold|squelette|crud|getter|setter|dto|mapper)\\b",
+      "\\b(convertis|convert|traduis|translate|porte|port)\\b.{0,30}\\b(en|to|into|vers)\\b"
+    ]},
+    { "name": "standard-code", "tier": 3, "specificity": 1, "patterns": [
+      "\\b(implemente|implement|developpe|develop|code|cree|create|construis|build|ecris|write)\\b",
+      "\\b(feature|fonctionnalite|bug|corrige|fix|repare|debug|debogue|refactor|refactorise|ameliore|improve|modifie|change|update|mets a jour)\\b"
+    ]},
+    { "name": "review", "tier": 4, "specificity": 2, "patterns": [
+      "\\b(revue de code|code review|review|relis|audit|verifie (la qualite|le code)|pr review)\\b"
+    ]},
+    { "name": "design", "tier": 4, "specificity": 3, "patterns": [
+      "\\b(architecture|architecturer|conception|concevoir|design|modelis|schema de (base|donnees)|data model|api design|plan(ifie)? (la|une) migration)\\b",
+      "\\b(compare|choisi[rs]?|evalue|trade-?offs?|compromis|strategie|strategy)\\b.{0,40}\\b(approche|approach|solution|option|librairie|library|framework|stack)\\b",
+      "\\b(refactor|refonte|restructur|reorganis)\\w*\\b.{0,40}\\b(tout|entier|global|complete?|whole|entire|codebase|projet|project|module|monolith)\\b"
+    ]},
+    { "name": "hard-debug", "tier": 4, "specificity": 3, "patterns": [
+      "\\b(race condition|condition de course|deadlock|interblocage|fuite memoire|memory leak|heisenbug|intermittent|non deterministe|flaky|segfault|corruption)\\b",
+      "\\b(performance|perf|latence|latency|optimis\\w*|bottleneck|goulot|profil\\w*)\\b",
+      "\\b(concurren\\w*|parallelis\\w*|async|thread|distribu\\w*|consensus|cache invalidation)\\b"
+    ]},
+    { "name": "frontier", "tier": 6, "specificity": 4, "patterns": [
+      "\\b(plusieurs heures|des heures|hours?-long|for hours|en autonomie|autonomously|long[- ]horizon)\\b",
+      "\\b(recherche approfondie|deep research|etat de l'art|state of the art|literature review|revue de litterature)\\b",
+      "\\b(de bout en bout|end[- ]to[- ]end|from scratch|a partir de zero)\\b.{0,60}\\b(systeme|system|application|app|plateforme|platform|produit|product)\\b",
+      "\\b(preuve|prove|demonstration formelle|formal (proof|verification))\\b"
+    ]}
+  ],
+
+  "risk": {
+    "_doc": "Risk signals never lower a tier: they set a floor (quality first).",
+    "floor_tier": 4,
+    "bump_if_already_at_floor": 1,
+    "patterns": [
+      "\\b(securite|security|vulnerab\\w*|cve|injection|xss|csrf|auth|authn|authz|authenti\\w*|authori[sz]\\w*|login|oauth|jwt|permissions?|chiffrement|encrypt\\w*|crypto\\w*|secrets?)\\b",
+      "\\b(paiement|payment|billing|facturation|transaction|argent|money|comptab\\w*)\\b",
+      "\\b(production|en prod|prod\\b|hotfix|incident|outage|panne|rollback)\\b",
+      "\\b(migration de (base|donnees|schema)|data migration|schema migration|irreversible|perte de donnees|data loss|suppression definitive)\\b",
+      "\\b(rgpd|gdpr|hipaa|pci|conformite|compliance|medical|sante)\\b"
+    ]
+  },
+
+  "size": {
+    "long_prompt_chars": 2000,
+    "many_paths": 6,
+    "multi_step_items": 4,
+    "bump": 1,
+    "max_tier_from_size": 5
+  },
+
+  "failure": {
+    "_doc": "Doc: 'quality insufficient: restore effort, otherwise next tier at its default effort' -> escalate one tier from the previous recommendation.",
+    "patterns": [
+      "\\b(toujours pas|ne marche (toujours )?pas|ca marche pas|fonctionne pas|still (failing|broken|not working|wrong)|doesn'?t work|didn'?t work|n'a pas marche|meme erreur|same error|encore (une )?erreur|tu t'es trompe|you were wrong|c'est faux|wrong again|regression)\\b"
+    ]
+  },
+
+  "overrides": {
+    "_doc": "Explicit overrides written by the user in the prompt.",
+    "off": "\\btr:off\\b",
+    "model": "\\btr:(haiku|sonnet|opus|fable)\\b",
+    "effort": "\\btr:effort=(low|medium|high|xhigh|max)\\b",
+    "tier": "\\btr:t([0-6])\\b"
+  },
+
+  "subagents": {
+    "route": true,
+    "respect_explicit_model": true,
+    "handoff": true,
+    "builtin_floors": { "Explore": 1, "Plan": 4, "general-purpose": 0, "claude-code-guide": 1, "statusline-setup": 0 },
+    "plugin_agents": {
+      "token-router:scout":       { "tier": 1, "max_escalation": 1 },
+      "token-router:verifier":    { "tier": 0, "max_escalation": 1 },
+      "token-router:implementer": { "tier": 2, "max_escalation": 2 },
+      "token-router:architect":   { "tier": 4, "max_escalation": 1 },
+      "token-router:reviewer":    { "tier": 4, "max_escalation": 1 },
+      "token-router:deep-solver": { "tier": 6, "max_escalation": 0 }
+    },
+    "skip_types": ["fork"]
+  },
+
+  "main_session": {
+    "_doc": "The plugin cannot change the main session's model: it recommends /model and /effort. on_upgrade: 'pause' = Claude writes the handoff and asks before working; 'advise' = Claude flags it and continues.",
+    "on_upgrade": "pause",
+    "advise_only_if_gap_below": 1,
+    "suggest_effort_changes": true,
+    "delegate_hint_max_tier": 1,
+    "downgrade": { "enabled": true, "streak": 3, "min_rank_gap": 2, "max_context_tokens": 60000 },
+    "repeat_after_prompts": 4
+  },
+
+  "limits": {
+    "_doc": "max_model caps the tier (e.g. 'opus' if Fable is unavailable or too expensive). min_tier is a quality floor.",
+    "max_model": "fable",
+    "min_tier": 0
+  },
+
+  "handoff": {
+    "dir": ".token-router/handoffs",
+    "require_authored": false,
+    "authored_fresh_minutes": 20,
+    "max_transcript_bytes": 4000000
+  }
+}

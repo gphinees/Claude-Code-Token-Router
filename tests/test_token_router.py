@@ -1,0 +1,213 @@
+"""Unit + integration tests (stdlib unittest). Run: python3 -m unittest discover -s tests -v"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from token_router import classify as clf  # noqa: E402
+from token_router import config as cfg  # noqa: E402
+
+HOOK = os.path.join(ROOT, "scripts", "tr_hook.py")
+
+
+def run_hook(payload, project):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project)
+    env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
+    env.pop("ANTHROPIC_MODEL", None)
+    out = subprocess.run([sys.executable, HOOK], input=json.dumps(payload), capture_output=True,
+                         text=True, env=env, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout) if out.stdout.strip() else None
+
+
+def write_transcript(path, model="claude-sonnet-5-5", effort="high"):
+    entries = [
+        {"type": "user", "message": {"role": "user", "content": "Ajoute l'export CSV des factures dans l'admin"}},
+        {"type": "assistant", "effort": effort, "message": {"model": model, "role": "assistant", "usage": {"input_tokens": 10, "cache_read_input_tokens": 20000}, "content": [
+            {"type": "text", "text": "J'ai décidé d'utiliser le module csv de la bibliothèque standard plutôt que pandas, pour éviter une dépendance."},
+            {"type": "tool_use", "name": "Edit", "input": {"file_path": "/p/src/admin/export.py", "old_string": "a", "new_string": "b"}},
+            {"type": "tool_use", "name": "Bash", "input": {"command": "pytest tests/test_export.py"}},
+            {"type": "tool_use", "name": "TodoWrite", "input": {"todos": [
+                {"content": "Écrire l'export", "status": "completed"},
+                {"content": "Gérer les montants négatifs", "status": "in_progress"},
+                {"content": "Documenter", "status": "pending"}]}},
+        ]}},
+        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ok"}]}},
+        {"type": "user", "message": {"role": "user", "content": "Maintenant sécurise l'endpoint d'export (auth)"}},
+    ]
+    with open(path, "w") as fh:
+        for e in entries:
+            fh.write(json.dumps(e) + "\n")
+
+
+class ClassifierTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.policy = cfg.load_policy("/nonexistent-project")
+
+    def tier(self, text, prev=None):
+        return clf.classify(text, self.policy, previous_tier=prev)
+
+    def test_ladder(self):
+        cases = {
+            "Corrige la faute de frappe dans le README": (0, "haiku", "low"),
+            "Où est définie la fonction parse_config ?": (1, "haiku", "medium"),
+            "Ajoute des tests unitaires pour utils/date.py": (2, "sonnet", "high"),
+            "Implémente la pagination sur l'endpoint /users": (3, "opus", "medium"),
+            "Il y a une race condition intermittente dans le worker": (4, "opus", "high"),
+            "Fais une code review de ma PR": (4, "opus", "high"),
+        }
+        for text, (t, m, e) in cases.items():
+            d = self.tier(text)
+            self.assertEqual((d["tier"], d["model"], d["effort"]), (t, m, e), text)
+
+    def test_frontier(self):
+        d = self.tier("Construis de bout en bout une plateforme, en autonomie pendant plusieurs heures")
+        self.assertEqual(d["model"], "fable")
+
+    def test_risk_is_a_floor_and_stacks(self):
+        self.assertEqual(self.tier("Ajoute un test pour le login")["tier"], 4)
+        self.assertEqual(self.tier("Corrige la faille XSS du login en production")["tier"], 5)
+
+    def test_unknown_defaults_to_standard(self):
+        d = self.tier("Peux-tu t'occuper du ticket 4521 concernant l'affichage des rapports mensuels")
+        self.assertEqual(d["tier"], 3)
+        self.assertFalse(d["neutral"])
+
+    def test_neutral_short_message(self):
+        self.assertTrue(self.tier("merci, continue")["neutral"])
+
+    def test_failure_escalates(self):
+        self.assertEqual(self.tier("ça ne marche toujours pas, même erreur sur la page", prev=3)["tier"], 4)
+
+    def test_overrides(self):
+        d = self.tier("renomme la variable foo en bar tr:opus tr:effort=high")
+        self.assertEqual((d["model"], d["effort"]), ("opus", "high"))
+        self.assertTrue(self.tier("fais ça tr:off")["off"])
+        self.assertEqual(self.tier("Corrige la faute de frappe tr:t5")["tier"], 5)
+
+    def test_max_model_cap(self):
+        policy = cfg.deep_merge(self.policy, {"limits": {"max_model": "opus"}})
+        d = clf.classify("recherche approfondie sur l'état de l'art", policy)
+        self.assertEqual((d["model"], d["tier"]), ("opus", 5))
+
+    def test_profile_critical_path(self):
+        policy = dict(self.policy, _profile={"critical": {"paths": ["src/billing/"], "floor_tier": 4}})
+        self.assertEqual(clf.classify("renomme la variable x dans src/billing/core.py", policy)["tier"], 4)
+
+    def test_model_rank(self):
+        self.assertEqual(cfg.model_rank(self.policy, "claude-opus-5-5"), 2)
+        self.assertEqual(cfg.model_rank(self.policy, "sonnet[1m]"), 1)
+        self.assertIsNone(cfg.model_rank(self.policy, "default"))
+
+
+class HookTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = self.tmp.name
+        self.transcript = os.path.join(self.project, "t.jsonl")
+        write_transcript(self.transcript)
+        self.base = {"session_id": "s1", "cwd": self.project, "transcript_path": self.transcript}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_session_start_context(self):
+        out = run_hook(dict(self.base, hook_event_name="SessionStart", source="startup"), self.project)
+        ctx = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("token-router:scout", ctx)
+        self.assertIn("setup-profile", ctx)
+
+    def test_upgrade_recommendation_pause(self):
+        out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                            prompt="Conçois l'architecture du module de facturation"), self.project)
+        ctx = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("/model opus", ctx)
+        self.assertIn("token-router:handoff", ctx)
+        # not repeated on the next similar prompt
+        out2 = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                             prompt="Conçois l'architecture du module de facturation, version 2"), self.project)
+        self.assertIsNone(out2)
+
+    def test_no_output_when_model_fits(self):
+        out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                            prompt="Ajoute des tests unitaires pour utils/date.py"), self.project)
+        self.assertIsNone(out)
+
+    def test_neutral_prompt_silent(self):
+        self.assertIsNone(run_hook(dict(self.base, hook_event_name="UserPromptSubmit", prompt="ok merci"), self.project))
+
+    def test_effort_only_suggestion(self):
+        write_transcript(self.transcript, model="claude-opus-5-5", effort="medium")
+        out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                            prompt="Il y a une race condition intermittente dans le worker"), self.project)
+        self.assertIn("/effort high", out["hookSpecificOutput"]["additionalContext"])
+
+    def test_subagent_routing_and_handoff(self):
+        ti = {"description": "Find config loader", "prompt": "Find where the config loader is defined and list its callers.",
+              "subagent_type": "Explore"}
+        out = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti,
+                            effort={"level": "high"}), self.project)
+        hso = out["hookSpecificOutput"]
+        self.assertEqual(hso["permissionDecision"], "allow")
+        new = hso["updatedInput"]
+        self.assertEqual((new["model"], new["effort"]), ("haiku", "medium"))
+        self.assertEqual(new["subagent_type"], "Explore")
+        self.assertIn("Contexte de passation", new["prompt"])
+        hdir = os.path.join(self.project, ".token-router", "handoffs")
+        self.assertTrue(any("subagent-Explore" in f for f in os.listdir(hdir)))
+
+    def test_plugin_agent_bounds(self):
+        ti = {"description": "Search", "prompt": "Find where the security checks live", "subagent_type": "token-router:scout"}
+        new = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project)["hookSpecificOutput"]["updatedInput"]
+        self.assertEqual(new["model"], "sonnet")  # tier 1 + max_escalation 1 despite the risk floor 4
+
+    def test_explicit_model_respected_unless_risky(self):
+        ti = {"description": "Summarize", "prompt": "Summarize the README", "subagent_type": "general-purpose", "model": "sonnet"}
+        new = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project)["hookSpecificOutput"]["updatedInput"]
+        self.assertEqual(new["model"], "sonnet")
+        ti = {"description": "Fix auth", "prompt": "Fix the JWT validation bug", "subagent_type": "general-purpose", "model": "haiku"}
+        new = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project)["hookSpecificOutput"]["updatedInput"]
+        self.assertEqual(new["model"], "opus")
+
+    def test_fork_skipped(self):
+        ti = {"description": "x", "prompt": "y", "subagent_type": "fork"}
+        self.assertIsNone(run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project))
+
+    def test_handoff_before_model_switch_and_pointer_after(self):
+        payload = dict(self.base, hook_event_name="PreModelSwitch", from_model="claude-sonnet-5-5",
+                       to_model="claude-opus-5-5", requested_model="opus", source="command",
+                       context_tokens=20010, estimated_cache_write_usd=0.1)
+        self.assertIsNone(run_hook(payload, self.project))
+        hdir = os.path.join(self.project, ".token-router", "handoffs")
+        docs = [f for f in os.listdir(hdir) if f.endswith("-switch.md")]
+        self.assertEqual(len(docs), 1)
+        with open(os.path.join(hdir, docs[0]), encoding="utf-8") as fh:
+            doc = fh.read()
+        for needle in ("Ajoute l'export CSV", "module csv", "src/admin/export.py", "Gérer les montants négatifs",
+                       "pytest tests/test_export.py", "claude-opus-5-5"):
+            self.assertIn(needle, doc)
+        out = run_hook(dict(payload, hook_event_name="PostModelSwitch"), self.project)
+        self.assertIn(docs[0], out["hookSpecificOutput"]["additionalContext"])
+
+    def test_require_authored_asks(self):
+        os.makedirs(os.path.join(self.project, ".claude"), exist_ok=True)
+        with open(os.path.join(self.project, ".claude", "token-router.json"), "w") as fh:
+            json.dump({"policy": {"handoff": {"require_authored": True}}}, fh)
+        out = run_hook(dict(self.base, hook_event_name="PreModelSwitch", from_model="claude-sonnet-5-5",
+                            to_model="claude-opus-5-5", source="command"), self.project)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+
+    def test_fail_open_on_garbage(self):
+        out = subprocess.run([sys.executable, HOOK], input="not json", capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertEqual(out.stdout, "")
+
+
+if __name__ == "__main__":
+    unittest.main()

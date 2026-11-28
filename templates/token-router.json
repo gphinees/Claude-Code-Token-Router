@@ -1,0 +1,21 @@
+{
+  "project": {
+    "description": "À compléter : ce que fait le projet, pour qui, et ce qui compte le plus (fiabilité, vitesse de livraison, coût...).",
+    "stack": ["ex. TypeScript", "Next.js", "PostgreSQL"],
+    "constraints": ["ex. code de paiement audité", "pas de dépendance réseau dans les tests", "budget tokens serré"]
+  },
+  "critical": {
+    "floor_tier": 4,
+    "keywords": ["ex. paiement", "facture", "auth"],
+    "paths": ["ex. src/billing/", "migrations/"]
+  },
+  "task_overrides": [
+    { "name": "ex. scripts SQL de migration", "pattern": "\\bmigration\\b", "min_tier": 5 }
+  ],
+  "policy": {
+    "limits": { "max_model": "fable", "min_tier": 0 },
+    "main_session": { "on_upgrade": "pause" },
+    "subagents": { "respect_explicit_model": true, "handoff": true },
+    "handoff": { "require_authored": false }
+  }
+}

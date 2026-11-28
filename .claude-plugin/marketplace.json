@@ -1,0 +1,14 @@
+{
+  "name": "token-router-marketplace",
+  "description": "Marketplace du plugin token-router : routage automatique du modèle et de l'effort pour Claude Code.",
+  "owner": {
+    "name": "gphinees"
+  },
+  "plugins": [
+    {
+      "name": "token-router",
+      "source": "./",
+      "description": "Routage automatique modèle + effort, sous-agents configurés et documents de passation."
+    }
+  ]
+}

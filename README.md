@@ -1,0 +1,101 @@
+# token-router: automatic model and effort selection for Claude Code
+
+`token-router` is a Claude Code plugin that turns on by itself at every session. For each task, it picks the **model** and **effort level** that fit, putting **output quality first, then token usage**, following Anthropic's official recommendations ([choosing a model](https://platform.claude.com/docs/fr/about-claude/models/choosing-a-model), [optimizing cost and intelligence](https://platform.claude.com/docs/fr/about-claude/models/optimizing-for-cost-and-intelligence)).
+
+- **Main session**: every request is classified (7 tiers, from Haiku 5.5 / low to Fable 5.2 / high). If the current model is too weak, Claude writes a handoff document, then asks you to run `/model …` and `/effort …` before doing the work. If the model fits, nothing is injected (0 extra tokens).
+- **Sub-agents**: every `Agent` call gets its `model` and `effort` set automatically, for the plugin's 6 agents and for Claude Code's built-in agents alike.
+- **Handoff documents**: one is generated **before every model change** (`/model`), plus a short brief for any sub-agent running on a different model. The incoming model is told to read it.
+
+Analysis, detailed architecture, sources, hypotheses and doubts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Installation
+
+Requirements: Claude Code ≥ 2.1.292 (per-call `effort` parameter for sub-agents), `python3` ≥ 3.8 on the `PATH`.
+
+```bash
+# from GitHub
+claude plugin marketplace add gphinees/Claude-Code-Token-Router
+claude plugin install token-router@token-router-marketplace
+
+# or from a local clone
+claude plugin marketplace add /path/to/Claude-Code-Token-Router
+claude plugin install token-router@token-router-marketplace
+```
+
+In a session: `/plugin marketplace add gphinees/Claude-Code-Token-Router` then `/plugin install token-router@token-router-marketplace`. To try it without installing: `claude --plugin-dir /path/to/Claude-Code-Token-Router`.
+
+Then, once per project: **`/token-router:setup-profile`**. It analyzes the repository, asks you what the code can't tell it (goal, constraints, critical areas, access to Fable 5.2), and writes `.claude/token-router.json`.
+
+### Recommended permissions
+
+So the handoff runs without a prompt, add to `.claude/settings.json` (or accept the prompt the first time):
+
+```json
+{ "permissions": { "allow": ["Skill(token-router:handoff)", "Skill(token-router:route)"] } }
+```
+
+Also add `.token-router/state/` to your `.gitignore`. The handoffs in `.token-router/handoffs/` can be versioned or ignored, your choice.
+
+## Routing ladder
+
+| Tier | When | Model / effort |
+|---|---|---|
+| T0 trivial | typo, renaming, formatting | Haiku 5.5 / low |
+| T1 explore | search, reading, summary | Haiku 5.5 / medium |
+| T2 routine | well-specified code or docs, testable | Sonnet 5.5 / high |
+| T3 standard | everyday agentic coding (**default when uncertain**) | Opus 5.5 / medium |
+| T4 complex | architecture, hard debugging, review, risky code | Opus 5.5 / high |
+| T5 critical | combined risks, very hard tasks | Opus 5.5 / xhigh |
+| T6 frontier | multi-hour autonomous work, deep research, Opus xhigh failure | Fable 5.2 / high |
+
+Additional rules:
+- a risk signal (security, payments, prod, data, compliance) sets a T4 floor, or T5 when several combine;
+- a reported failure ("still doesn't work") escalates one tier;
+- the profile can add floors (critical keywords and paths) and a cap (`max_model`).
+
+## Usage
+
+Nothing to do: the plugin works on its own. Useful commands:
+
+| Command | Effect |
+|---|---|
+| `/token-router:route <task>` | explains the decision (tier, model, effort, reasons) and shows the session state |
+| `/token-router:handoff` | writes a handoff document now |
+| `/token-router:setup-profile` | creates or updates the project profile |
+
+Overrides you can write in any prompt: `tr:off` (no routing), `tr:opus` / `tr:sonnet` / `tr:haiku` / `tr:fable`, `tr:effort=high`, `tr:t4`.
+
+The plugin's agents (callable directly, e.g. "use token-router:reviewer"): `scout`, `verifier`, `implementer`, `architect`, `reviewer`, `deep-solver`.
+
+## Configuration
+
+Everything is in [`config/policy.json`](config/policy.json) (tiers, patterns, thresholds). Any key can be overridden in the project profile under `policy`, or in `~/.claude/token-router.json` for your personal preferences. Template: [`templates/token-router.json`](templates/token-router.json).
+
+| Key | Default | Effect |
+|---|---|---|
+| `policy.main_session.on_upgrade` | `pause` | `pause`: handoff and stop before the work; `advise`: one line, then work |
+| `policy.limits.max_model` | `fable` | caps the routing (`opus` if Fable 5.2 isn't available) |
+| `policy.limits.min_tier` | `0` | quality floor for the whole project |
+| `policy.subagents.respect_explicit_model` | `true` | keeps a `model` Claude chose, except on a risk signal |
+| `policy.subagents.handoff` | `true` | brief written for sub-agents on a different model |
+| `policy.handoff.require_authored` | `false` | asks for confirmation at `/model` if no written handoff exists |
+| `critical.keywords` / `critical.paths` | — | T4 floor (configurable via `critical.floor_tier`) |
+
+Decision log: `.token-router/state/decisions.log.jsonl`. Disable temporarily: `TOKEN_ROUTER_DISABLE=1`.
+
+## Limits
+
+- Claude Code doesn't let a plugin change the **main session's** model or effort: only you can, with `/model` and `/effort`. The plugin recommends, and Claude relays the recommendation.
+- The classifier is deterministic (regexes, FR/EN): instant and token-free, but imperfect. Claude is told to flag a classification that contradicts its understanding of the project, and you can correct it with an override or a profile rule.
+- See "Hypotheses" and "Doubts" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-verifications-hypotheses-and-doubts).
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+claude plugin validate .
+```
+
+## License
+
+MIT

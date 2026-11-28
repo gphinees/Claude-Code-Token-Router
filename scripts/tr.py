@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""token-router CLI, used by the plugin's skills (through Bash) and by humans.
+
+  tr.py route "<task text>"       explain the routing decision for a task
+  tr.py status                    current session: model, effort, last decisions
+  tr.py handoff-path              path for a new authored handoff + auto draft facts
+  tr.py handoff-auto              write an automatic handoff now
+  tr.py detect                    cheap stack detection (JSON)
+  tr.py profile-template          print the project profile template
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from token_router import classify as clf  # noqa: E402
+from token_router import config as cfg  # noqa: E402
+from token_router import handoff as ho  # noqa: E402
+from token_router import project as proj  # noqa: E402
+from token_router import state as st  # noqa: E402
+from token_router import transcript as tr  # noqa: E402
+
+
+def cmd_route(args, policy):
+    text = " ".join(args).strip()
+    if text == "-":
+        text = sys.stdin.read()
+    if not text:
+        print("(aucune tâche fournie)")
+        return
+    d = clf.classify(text, policy)
+    if d.get("off"):
+        print("tr:off : aucun routage.")
+        return
+    print("Tier      : T%d « %s »" % (d["tier"], d["tier_name"]))
+    print("Modèle    : %s (%s)" % (policy["models"][d["model"]]["label"], d["model_id"]))
+    print("Effort    : %s" % d["effort"])
+    print("Confiance : %s" % d["confidence"])
+    print("Raisons   :")
+    for r in d["reasons"]:
+        print("  - " + r)
+    print("Fondement : " + d["why"])
+    print("Commandes : /model %s  puis  /effort %s" % (d["model"], d["effort"]))
+
+
+def cmd_status(_args, policy):
+    state, ptr = st.current()
+    if not state:
+        print("Aucune session enregistrée dans ce projet.")
+        return
+    facts = tr.summarize(ptr.get("transcript_path"), 400000)
+    print("Session        : %s" % state.get("session_id"))
+    print("Modèle actuel  : %s" % (facts.get("model") or state.get("main_model") or "?"))
+    print("Effort actuel  : %s" % (facts.get("effort") or state.get("main_effort") or "?"))
+    print("Contexte       : %s tokens" % (facts.get("context_tokens") or "?"))
+    last = state.get("last_decision") or {}
+    if last:
+        print("Dernière reco  : T%s %s / %s" % (last.get("tier"), last.get("model"), last.get("effort")))
+    print("Dernière passation : %s" % (state.get("latest_handoff") or ho.latest_any(policy) or "aucune"))
+    log = os.path.join(st.state_dir(), "decisions.log.jsonl")
+    if os.path.exists(log):
+        print("\n5 dernières décisions :")
+        for line in open(log, encoding="utf-8").read().splitlines()[-5:]:
+            e = json.loads(line)
+            print("  %-9s %s / %s %s" % (e.get("event"), e.get("model", ""), e.get("effort", ""), e.get("type", "") or e.get("path", "")))
+
+
+def cmd_handoff_path(_args, policy):
+    """Everything the handoff skill needs, printed as Markdown (injected at skill load)."""
+    _state, ptr = st.current()
+    facts = tr.summarize(ptr.get("transcript_path"), policy.get("handoff", {}).get("max_transcript_bytes", 4000000))
+    root = cfg.project_dir()
+    print("**Chemin du document à écrire :** `%s`\n" % os.path.relpath(ho.authored_path(policy), root))
+    print("**Faits extraits automatiquement du transcript :**\n")
+    print("```json")
+    print(json.dumps({
+        "modele_actuel": facts.get("model"), "effort_actuel": facts.get("effort"),
+        "contexte_tokens": facts.get("context_tokens"),
+        "demandes": [p[:300] for p in facts["prompts"][:1] + facts["prompts"][-3:]],
+        "fichiers_modifies": facts["files"][-25:], "decisions_detectees": facts["decisions"],
+        "taches": facts["todos"], "commandes": facts["commands"],
+    }, ensure_ascii=False, indent=1))
+    print("```\n")
+    print("**Gabarit :**\n")
+    print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "handoff.md"), encoding="utf-8").read())
+
+
+def cmd_handoff_auto(_args, policy):
+    _state, ptr = st.current()
+    path, _ = ho.write_auto(policy, ptr.get("transcript_path"),
+                            {"title": "instantané manuel", "from": "?", "to": "?", "reason": "demande manuelle"},
+                            kind="manual")
+    print(path)
+
+
+def cmd_detect(_args, _policy):
+    info = proj.detect(cfg.project_dir())
+    print(json.dumps(dict(info, profile_exists=os.path.exists(cfg.profile_path())), ensure_ascii=False, indent=1))
+
+
+def cmd_profile_template(_args, _policy):
+    print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "token-router.json"), encoding="utf-8").read())
+
+
+COMMANDS = {
+    "route": cmd_route, "status": cmd_status, "handoff-path": cmd_handoff_path,
+    "handoff-auto": cmd_handoff_auto, "detect": cmd_detect, "profile-template": cmd_profile_template,
+}
+
+
+def main(argv):
+    if not argv or argv[0] not in COMMANDS:
+        print(__doc__)
+        return 1
+    COMMANDS[argv[0]](argv[1:], cfg.load_policy())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
