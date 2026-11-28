@@ -1,0 +1,179 @@
+haiku-medium     t02  haiku  medium  PASS  $0.003  4.9s  
+haiku-medium     t04  haiku  medium  PASS  $0.004  6.5s  PASS
+haiku-medium     t01  haiku  medium  PASS  $0.003  7.5s  PASS
+haiku-medium     t05  haiku  medium  PASS  $0.004  11.5s  PASS
+haiku-medium     t03  haiku  medium  PASS  $0.005  14.9s  PASS
+haiku-medium     t08  haiku  medium  PASS  $0.004  9.5s  PASS
+sonnet-high      t02  sonnet high    PASS  $0.047  4.7s  
+sonnet-high      t01  sonnet high    PASS  $0.059  6.7s  PASS
+haiku-medium     t06  haiku  medium  PASS  $0.008  23.1s  PASS
+sonnet-high      t03  sonnet high    PASS  $0.063  8.9s  PASS
+sonnet-high      t04  sonnet high    PASS  $0.059  8.5s  PASS
+haiku-medium     t07  haiku  medium  PASS  $0.009  28.2s  PASS
+sonnet-high      t05  sonnet high    PASS  $0.073  11.6s  PASS
+sonnet-high      t08  sonnet high    PASS  $0.056  7.9s  PASS
+sonnet-high      t07  sonnet high    PASS  $0.072  15.0s  PASS
+sonnet-high      t06  sonnet high    PASS  $0.100  22.2s  PASS
+haiku-medium     t10  haiku  medium  PASS  $0.013  41.7s  PASS
+haiku-medium     t09  haiku  medium  FAIL  $0.016  49.7s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-medium      t02  opus   medium  PASS  $0.095  7.1s  
+opus-medium      t01  opus   medium  PASS  $0.122  13.7s  PASS
+opus-medium      t03  opus   medium  PASS  $0.119  12.1s  PASS
+sonnet-high      t09  sonnet high    FAIL  $0.123  32.7s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-medium      t04  opus   medium  PASS  $0.138  15.3s  PASS
+opus-medium      t05  opus   medium  PASS  $0.137  17.1s  PASS
+sonnet-high      t10  sonnet high    PASS  $0.135  38.2s  PASS
+opus-medium      t08  opus   medium  PASS  $0.133  16.6s  PASS
+opus-medium      t07  opus   medium  PASS  $0.122  19.9s  PASS
+opus-medium      t06  opus   medium  PASS  $0.210  31.6s  PASS
+opus-high        t02  opus   high    PASS  $0.091  7.7s  
+opus-high        t01  opus   high    PASS  $0.119  13.4s  PASS
+opus-high        t03  opus   high    PASS  $0.143  17.8s  PASS
+opus-high        t04  opus   high    PASS  $0.137  15.9s  PASS
+opus-medium      t10  opus   medium  PASS  $0.191  33.6s  PASS
+opus-high        t05  opus   high    PASS  $0.153  20.7s  PASS
+opus-medium      t09  opus   medium  FAIL  $0.230  41.2s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+routed           t01  haiku  low     PASS  $0.004  7.9s  PASS
+opus-high        t08  opus   high    PASS  $0.124  17.1s  PASS
+routed           t02  opus   medium  PASS  $0.107  7.3s  
+opus-high        t07  opus   high    PASS  $0.149  25.8s  PASS
+opus-high        t06  opus   high    PASS  $0.223  38.9s  PASS
+routed           t03  sonnet high    PASS  $0.070  9.8s  PASS
+routed           t04  sonnet high    PASS  $0.075  11.0s  PASS
+routed           t05  opus   medium  PASS  $0.146  15.7s  PASS
+opus-high        t10  opus   high    PASS  $0.233  40.4s  PASS
+routed           t07  opus   high    PASS  $0.147  19.3s  PASS
+routed           t06  sonnet high    PASS  $0.102  21.6s  PASS
+opus-high        t09  opus   high    FAIL  $0.250  47.3s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t02  sonnet high    PASS  $0.054  4.9s  
+delegate-sonnet  t04  sonnet high    PASS  $0.067  8.6s  PASS
+delegate-sonnet  t01  sonnet high    PASS  $0.081  14.9s  PASS
+delegate-sonnet  t03  sonnet high    PASS  $0.071  10.9s  PASS
+routed           t08  opus   high    PASS  $0.206  29.9s  PASS
+delegate-sonnet  t05  sonnet high    PASS  $0.080  13.9s  PASS
+delegate-sonnet  t07  sonnet high    PASS  $0.074  14.3s  PASS
+delegate-sonnet  t06  sonnet high    PASS  $0.109  25.1s  PASS
+haiku-medium     t01  haiku  medium  PASS  $0.003  7.1s  PASS
+haiku-medium     t02  haiku  medium  PASS  $0.003  4.9s  
+routed           t10  opus   medium  PASS  $0.303  53.8s  PASS
+routed           t09  opus   high    FAIL  $0.352  62.1s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t08  sonnet high    PASS  $0.323  40.3s  PASS
+haiku-medium     t04  haiku  medium  PASS  $0.003  6.3s  PASS
+haiku-medium     t03  haiku  medium  PASS  $0.004  8.8s  PASS
+delegate-sonnet  t10  sonnet high    PASS  $0.121  31.5s  PASS
+haiku-medium     t05  haiku  medium  PASS  $0.005  14.6s  PASS
+haiku-medium     t08  haiku  medium  PASS  $0.004  7.8s  PASS
+haiku-medium     t06  haiku  medium  PASS  $0.005  16.7s  PASS
+sonnet-high      t01  sonnet high    PASS  $0.052  6.5s  PASS
+sonnet-high      t02  sonnet high    PASS  $0.045  4.3s  
+sonnet-high      t03  sonnet high    PASS  $0.060  8.4s  PASS
+sonnet-high      t04  sonnet high    PASS  $0.056  7.9s  PASS
+haiku-medium     t07  haiku  medium  PASS  $0.010  28.6s  PASS
+sonnet-high      t05  sonnet high    PASS  $0.084  13.9s  PASS
+haiku-medium     t09  haiku  medium  FAIL  $0.012  37.7s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+sonnet-high      t07  sonnet high    PASS  $0.064  13.3s  PASS
+sonnet-high      t08  sonnet high    PASS  $0.058  10.2s  PASS
+opus-medium      t01  opus   medium  PASS  $0.117  12.5s  PASS
+sonnet-high      t06  sonnet high    PASS  $0.167  41.0s  PASS
+opus-medium      t02  opus   medium  PASS  $0.091  7.0s  
+sonnet-high      t09  sonnet high    FAIL  $0.111  29.1s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t09  sonnet high    FAIL  $0.457  105.5s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+sonnet-high      t10  sonnet high    PASS  $0.117  31.6s  PASS
+haiku-medium     t10  haiku  medium  PASS  $0.016  69.3s  PASS
+opus-medium      t03  opus   medium  PASS  $0.110  11.8s  PASS
+opus-medium      t04  opus   medium  PASS  $0.134  15.2s  PASS
+opus-medium      t05  opus   medium  PASS  $0.135  16.9s  PASS
+opus-medium      t07  opus   medium  PASS  $0.124  16.4s  PASS
+opus-high        t01  opus   high    PASS  $0.107  10.7s  PASS
+opus-medium      t08  opus   medium  PASS  $0.129  18.1s  PASS
+opus-high        t02  opus   high    PASS  $0.091  9.0s  
+opus-medium      t06  opus   medium  PASS  $0.198  30.7s  PASS
+opus-high        t04  opus   high    PASS  $0.136  17.1s  PASS
+opus-medium      t10  opus   medium  PASS  $0.188  33.0s  PASS
+opus-high        t03  opus   high    PASS  $0.157  20.9s  PASS
+opus-high        t05  opus   high    PASS  $0.158  22.1s  PASS
+opus-medium      t09  opus   medium  FAIL  $0.242  45.2s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-high        t08  opus   high    PASS  $0.120  15.4s  PASS
+opus-high        t07  opus   high    PASS  $0.129  19.3s  PASS
+routed           t01  haiku  low     PASS  $0.008  14.2s  PASS
+routed           t02  opus   medium  PASS  $0.107  6.9s  
+routed           t03  sonnet high    PASS  $0.068  8.3s  PASS
+routed           t04  sonnet high    PASS  $0.070  8.7s  PASS
+opus-high        t06  opus   high    PASS  $0.274  49.3s  PASS
+routed           t05  opus   medium  PASS  $0.163  18.5s  PASS
+opus-high        t10  opus   high    PASS  $0.212  39.0s  PASS
+routed           t06  sonnet high    PASS  $0.098  22.1s  PASS
+routed           t07  opus   high    PASS  $0.148  20.5s  PASS
+opus-high        t09  opus   high    FAIL  $0.293  56.8s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t02  sonnet high    PASS  $0.057  6.1s  
+delegate-sonnet  t01  sonnet high    PASS  $0.085  13.8s  PASS
+delegate-sonnet  t04  sonnet high    PASS  $0.067  9.8s  PASS
+routed           t08  opus   high    PASS  $0.210  31.3s  PASS
+delegate-sonnet  t03  sonnet high    PASS  $0.068  10.9s  PASS
+routed           t10  opus   medium  PASS  $0.165  22.5s  PASS
+delegate-sonnet  t05  sonnet high    PASS  $0.078  12.9s  PASS
+delegate-sonnet  t08  sonnet high    PASS  $0.073  13.1s  PASS
+delegate-sonnet  t07  sonnet high    PASS  $0.084  17.0s  PASS
+haiku-medium     t01  haiku  medium  PASS  $0.003  6.4s  PASS
+haiku-medium     t02  haiku  medium  PASS  $0.003  5.5s  
+routed           t09  opus   high    FAIL  $0.279  51.4s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t06  sonnet high    PASS  $0.116  27.5s  PASS
+haiku-medium     t04  haiku  medium  PASS  $0.003  5.9s  PASS
+haiku-medium     t03  haiku  medium  PASS  $0.004  9.0s  PASS
+haiku-medium     t05  haiku  medium  PASS  $0.004  10.3s  PASS
+haiku-medium     t08  haiku  medium  PASS  $0.004  9.5s  PASS
+haiku-medium     t07  haiku  medium  PASS  $0.005  16.2s  PASS
+sonnet-high      t01  sonnet high    PASS  $0.052  6.3s  PASS
+haiku-medium     t06  haiku  medium  PASS  $0.009  29.2s  PASS
+sonnet-high      t02  sonnet high    PASS  $0.045  4.6s  
+sonnet-high      t03  sonnet high    PASS  $0.060  9.7s  PASS
+delegate-sonnet  t10  sonnet high    PASS  $0.289  59.7s  PASS
+sonnet-high      t04  sonnet high    PASS  $0.065  11.4s  PASS
+haiku-medium     t10  haiku  medium  PASS  $0.008  29.2s  PASS
+sonnet-high      t08  sonnet high    PASS  $0.063  11.2s  PASS
+sonnet-high      t05  sonnet high    PASS  $0.082  14.2s  PASS
+sonnet-high      t07  sonnet high    PASS  $0.071  15.9s  PASS
+haiku-medium     t09  haiku  medium  FAIL  $0.018  54.3s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-medium      t01  opus   medium  PASS  $0.110  11.0s  PASS
+opus-medium      t02  opus   medium  PASS  $0.091  6.8s  
+delegate-sonnet  t09  sonnet high    FAIL  $0.443  97.5s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+sonnet-high      t06  sonnet high    PASS  $0.138  34.0s  PASS
+sonnet-high      t10  sonnet high    PASS  $0.096  25.9s  PASS
+opus-medium      t04  opus   medium  PASS  $0.135  15.6s  PASS
+sonnet-high      t09  sonnet high    FAIL  $0.131  34.7s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-medium      t05  opus   medium  PASS  $0.138  17.1s  PASS
+opus-medium      t03  opus   medium  PASS  $0.143  20.1s  PASS
+opus-medium      t08  opus   medium  PASS  $0.116  14.1s  PASS
+opus-high        t01  opus   high    PASS  $0.112  13.6s  PASS
+opus-medium      t07  opus   medium  PASS  $0.126  22.3s  PASS
+opus-high        t02  opus   high    PASS  $0.091  7.2s  
+opus-medium      t06  opus   medium  PASS  $0.204  36.5s  PASS
+opus-high        t04  opus   high    PASS  $0.127  14.5s  PASS
+opus-high        t03  opus   high    PASS  $0.144  18.8s  PASS
+opus-medium      t10  opus   medium  PASS  $0.190  36.2s  PASS
+opus-high        t05  opus   high    PASS  $0.168  23.6s  PASS
+opus-medium      t09  opus   medium  FAIL  $0.256  45.0s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-high        t07  opus   high    PASS  $0.133  20.8s  PASS
+routed           t01  haiku  low     PASS  $0.004  7.5s  PASS
+opus-high        t08  opus   high    PASS  $0.139  19.5s  PASS
+opus-high        t06  opus   high    PASS  $0.212  34.7s  PASS
+routed           t02  opus   medium  PASS  $0.108  7.0s  
+routed           t03  sonnet high    PASS  $0.069  9.2s  PASS
+routed           t04  sonnet high    PASS  $0.074  10.0s  PASS
+routed           t05  opus   medium  PASS  $0.148  16.9s  PASS
+routed           t08  opus   high    PASS  $0.141  16.3s  PASS
+routed           t07  opus   high    PASS  $0.146  20.5s  PASS
+routed           t06  sonnet high    PASS  $0.145  35.2s  PASS
+opus-high        t09  opus   high    FAIL  $0.303  56.8s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+opus-high        t10  opus   high    PASS  $0.284  52.3s  PASS
+delegate-sonnet  t02  sonnet high    PASS  $0.055  5.1s  
+delegate-sonnet  t01  sonnet high    PASS  $0.088  17.6s  PASS
+delegate-sonnet  t04  sonnet high    PASS  $0.068  9.0s  PASS
+delegate-sonnet  t03  sonnet high    PASS  $0.072  10.8s  PASS
+routed           t10  opus   medium  PASS  $0.184  30.2s  PASS
+delegate-sonnet  t05  sonnet high    PASS  $0.084  13.4s  PASS
+routed           t09  opus   high    FAIL  $0.240  38.9s  TypeError: unsupported operand type(s) for -: 'decimal.Decim
+delegate-sonnet  t10  sonnet high    FAIL  $0.000  1.6s  ModuleNotFoundError: No module named 'shopkit.schedule'
+delegate-sonnet  t07  sonnet high    PASS  $0.071  8.8s  PASS
+delegate-sonnet  t09  sonnet high    FAIL  $0.049  3.3s  ModuleNotFoundError: No module named 'shopkit.money'
+delegate-sonnet  t08  sonnet high    FAIL  $0.072  10.6s  FAIL: injection returns rows

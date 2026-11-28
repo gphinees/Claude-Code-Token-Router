@@ -1,0 +1,257 @@
+{
+ "regex": {
+  "n": 56,
+  "exact": 0.768,
+  "within_1": 0.857,
+  "model_agreement": 0.857,
+  "under_routing": 0.107,
+  "over_routing": 0.054,
+  "severe_under (>=2 tiers)": 2,
+  "severe_over (>=2 tiers)": 2,
+  "neutral_correct": "4/4"
+ },
+ "classify_latency_ms": {
+  "median": 0.058,
+  "max": 5.294
+ },
+ "regex_errors": [
+  {
+   "prompt": "remove the unused import in app.ts",
+   "label": 0,
+   "pred": null
+  },
+  {
+   "prompt": "mets une majuscule au début de chaque message d'erreur dans errors.py",
+   "label": 0,
+   "pred": 3
+  },
+  {
+   "prompt": "Résume ce que fait le module billing",
+   "label": 1,
+   "pred": 4
+  },
+  {
+   "prompt": "Combien de tests y a-t-il dans le projet ?",
+   "label": 1,
+   "pred": null
+  },
+  {
+   "prompt": "Quelles dépendances utilise le projet ?",
+   "label": 1,
+   "pred": null
+  },
+  {
+   "prompt": "Ajoute un cache LRU à la fonction get_profile",
+   "label": 3,
+   "pred": null
+  },
+  {
+   "prompt": "the app leaks memory after a few hours, find out why",
+   "label": 4,
+   "pred": 1
+  },
+  {
+   "prompt": "Refactorise tout le module de facturation",
+   "label": 4,
+   "pred": 5
+  },
+  {
+   "prompt": "Compare Kafka et RabbitMQ pour notre cas et recommande une approche",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Incident en production : les paiements sont débités deux fois, corrige d'urgence",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Implement end-to-end encryption for stored customer documents",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Mets en conformité RGPD la suppression des données utilisateurs",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Prouve formellement que l'algorithme de consensus est correct",
+   "label": 6,
+   "pred": 4
+  }
+ ],
+ "hook_process_latency_ms": {
+  "median": 40.6,
+  "max": 63.3
+ },
+ "haiku": {
+  "n": 56,
+  "exact": 0.482,
+  "within_1": 0.857,
+  "model_agreement": 0.732,
+  "under_routing": 0.429,
+  "over_routing": 0.089,
+  "severe_under (>=2 tiers)": 8,
+  "severe_over (>=2 tiers)": 0,
+  "neutral_correct": "2/4",
+  "cost_usd_total": 0.0217
+ },
+ "haiku_errors": [
+  {
+   "prompt": "Corrige la faute de frappe dans le titre du README",
+   "label": 0,
+   "pred": 1
+  },
+  {
+   "prompt": "Renomme la variable tmp en buffer dans utils.py",
+   "label": 0,
+   "pred": 1
+  },
+  {
+   "prompt": "supprime ce print de debug dans main.py",
+   "label": 0,
+   "pred": 1
+  },
+  {
+   "prompt": "remove the unused import in app.ts",
+   "label": 0,
+   "pred": 1
+  },
+  {
+   "prompt": "mets une majuscule au début de chaque message d'erreur dans errors.py",
+   "label": 0,
+   "pred": 1
+  },
+  {
+   "prompt": "Ajoute un champ phone au modèle Customer",
+   "label": 2,
+   "pred": 1
+  },
+  {
+   "prompt": "add a --verbose flag to the CLI",
+   "label": 2,
+   "pred": 1
+  },
+  {
+   "prompt": "Corrige les erreurs de lint signalées par ruff",
+   "label": 2,
+   "pred": 1
+  },
+  {
+   "prompt": "Convertis ce script bash en Python",
+   "label": 2,
+   "pred": 1
+  },
+  {
+   "prompt": "Ajoute un bouton Exporter sur la page des rapports",
+   "label": 2,
+   "pred": 1
+  },
+  {
+   "prompt": "Implémente la pagination de l'endpoint /users",
+   "label": 3,
+   "pred": 2
+  },
+  {
+   "prompt": "Le formulaire d'inscription plante quand l'email est vide, corrige",
+   "label": 3,
+   "pred": 2
+  },
+  {
+   "prompt": "Ajoute un cache LRU à la fonction get_profile",
+   "label": 3,
+   "pred": 2
+  },
+  {
+   "prompt": "fix the bug where the total is wrong when the cart is empty",
+   "label": 3,
+   "pred": 1
+  },
+  {
+   "prompt": "Il y a une race condition intermittente dans le worker de queue",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Fais une revue de code de ma PR",
+   "label": 4,
+   "pred": 1
+  },
+  {
+   "prompt": "the app leaks memory after a few hours, find out why",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Optimise la requête SQL du tableau de bord, elle prend 8 secondes",
+   "label": 4,
+   "pred": 2
+  },
+  {
+   "prompt": "Corrige la vérification du token JWT",
+   "label": 4,
+   "pred": 2
+  },
+  {
+   "prompt": "Ajoute l'authentification OAuth à l'application",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Compare Kafka et RabbitMQ pour notre cas et recommande une approche",
+   "label": 4,
+   "pred": 2
+  },
+  {
+   "prompt": "design the data model for multi-tenant support",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Ajoute un test pour le module de paiement",
+   "label": 4,
+   "pred": 1
+  },
+  {
+   "prompt": "Le test test_sync est flaky en CI, trouve pourquoi",
+   "label": 4,
+   "pred": 3
+  },
+  {
+   "prompt": "Corrige la faille XSS du formulaire de login en production",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Incident en production : les paiements sont débités deux fois, corrige d'urgence",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Implement end-to-end encryption for stored customer documents",
+   "label": 5,
+   "pred": 4
+  },
+  {
+   "prompt": "Mets en conformité RGPD la suppression des données utilisateurs",
+   "label": 5,
+   "pred": 3
+  },
+  {
+   "prompt": "Prouve formellement que l'algorithme de consensus est correct",
+   "label": 6,
+   "pred": 4
+  },
+  {
+   "prompt": "ok continue",
+   "label": null,
+   "pred": 0
+  },
+  {
+   "prompt": "oui vas-y",
+   "label": null,
+   "pred": 1
+  }
+ ]
+}

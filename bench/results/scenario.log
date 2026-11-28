@@ -1,0 +1,6 @@
+autopilot    rep0  $0.533  passed 3/3  switches [('opus', 'high')]  handoffs 0
+opus-high    rep0  $0.530  passed 3/3  switches []  handoffs 0
+sonnet-high  rep0  $0.250  passed 3/3  switches []  handoffs 0
+autopilot    rep1  $0.281  passed 3/3  switches [('opus', 'high')]  handoffs 0
+opus-high    rep1  $0.301  passed 3/3  switches []  handoffs 0
+sonnet-high  rep1  $0.133  passed 3/3  switches []  handoffs 0
