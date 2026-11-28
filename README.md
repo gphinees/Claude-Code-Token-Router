@@ -2,7 +2,10 @@
 
 `token-router` is a Claude Code plugin that turns on by itself at every session. For each task, it picks the **model** and **effort level** that fit, putting **output quality first, then token usage**, following Anthropic's official recommendations ([choosing a model](https://platform.claude.com/docs/fr/about-claude/models/choosing-a-model), [optimizing cost and intelligence](https://platform.claude.com/docs/fr/about-claude/models/optimizing-for-cost-and-intelligence)).
 
-- **Main session**: every request is classified (7 tiers, from Haiku 5.5 / low to Fable 5.2 / high). If the current model is too weak, Claude writes a handoff document, then asks you to run `/model …` and `/effort …` before doing the work. If the model fits, nothing is injected (0 extra tokens).
+- **Main session, autonomously**: every request is classified (7 tiers, from Haiku 5.5 / low to Fable 5.2 / high). Two hands-off modes:
+  - **`tr-claude`** (autopilot): switches the session's model **and** effort by itself before each request;
+  - **regular `claude`** (`delegate` mode, the default): when a more capable model is needed, Claude runs the task through a sub-agent routed to that model, without asking you anything.
+  If the current model fits, nothing is injected (0 extra tokens).
 - **Sub-agents**: every `Agent` call gets its `model` and `effort` set automatically, for the plugin's 6 agents and for Claude Code's built-in agents alike.
 - **Handoff documents**: one is generated **before every model change** (`/model`), plus a short brief for any sub-agent running on a different model. The incoming model is told to read it.
 
@@ -36,6 +39,32 @@ So the handoff runs without a prompt, add to `.claude/settings.json` (or accept 
 
 Also add `.token-router/state/` to your `.gitignore`. The handoffs in `.token-router/handoffs/` can be versioned or ignored, your choice.
 
+## Autonomy: two ways to use it
+
+| | `tr-claude` (autopilot) | regular `claude` + plugin |
+|---|---|---|
+| Main session's model | **switched automatically** before each request | unchanged (Claude Code doesn't let a plugin do it) |
+| Main session's effort | **switched automatically** | unchanged |
+| Task that needs more capability | the session switches (e.g. Haiku → Opus/high) | delegated to a sub-agent routed to the right model/effort |
+| Sub-agents | routed automatically | routed automatically |
+| Handoff before a model change | automatic (hook) + written by the outgoing model after 3 exchanges | automatic (sub-agent brief) |
+| Interface | plain text, tool permissions asked in the terminal | full Claude Code interface |
+
+### Install and run `tr-claude`
+
+In Claude Code: **`/token-router:autopilot`** (installs the launcher at `~/.local/bin/tr-claude`). Then, at the project root:
+
+```bash
+tr-claude                 # asks before Bash, Edit, Write…
+tr-claude --yes-edits     # Edit/Write without asking
+tr-claude --allow-all     # never asks (isolated environments only)
+tr-claude -- --resume <session-id>   # anything after -- goes to claude
+```
+
+In the session: `/status`, `/pin opus high` (pins, disables routing), `/auto` (re-enables), `/quit`. Other `/…` commands are passed to Claude. After a plugin update, run `/token-router:autopilot` again (the plugin's install path changes).
+
+How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each request, classifies it, then sends the `set_model` and `apply_flag_settings` (`effortLevel`) control requests, the mechanism the Agent SDK uses. Upgrades are immediate; downgrades wait for 2 consecutive light requests and a context under 90k tokens (a switch rewrites the prompt cache).
+
 ## Routing ladder
 
 | Tier | When | Model / effort |
@@ -62,6 +91,7 @@ Nothing to do: the plugin works on its own. Useful commands:
 | `/token-router:route <task>` | explains the decision (tier, model, effort, reasons) and shows the session state |
 | `/token-router:handoff` | writes a handoff document now |
 | `/token-router:setup-profile` | creates or updates the project profile |
+| `/token-router:autopilot` | installs the `tr-claude` autopilot |
 
 Overrides you can write in any prompt: `tr:off` (no routing), `tr:opus` / `tr:sonnet` / `tr:haiku` / `tr:fable`, `tr:effort=high`, `tr:t4`.
 
@@ -73,7 +103,9 @@ Everything is in [`config/policy.json`](config/policy.json) (tiers, patterns, th
 
 | Key | Default | Effect |
 |---|---|---|
-| `policy.main_session.on_upgrade` | `pause` | `pause`: handoff and stop before the work; `advise`: one line, then work |
+| `policy.main_session.on_upgrade` | `delegate` | `delegate`: the task runs autonomously in a sub-agent at the right level; `pause`: handoff, then ask for `/model` + `/effort`; `advise`: one line, then work |
+| `policy.autopilot.downgrade_streak` | `2` | `tr-claude`: consecutive light requests before switching down |
+| `policy.autopilot.authored_handoff_min_prompts` | `3` | `tr-claude`: exchanges after which the outgoing model writes the handoff |
 | `policy.limits.max_model` | `fable` | caps the routing (`opus` if Fable 5.2 isn't available) |
 | `policy.limits.min_tier` | `0` | quality floor for the whole project |
 | `policy.subagents.respect_explicit_model` | `true` | keeps a `model` Claude chose, except on a risk signal |
@@ -85,7 +117,7 @@ Decision log: `.token-router/state/decisions.log.jsonl`. Disable temporarily: `T
 
 ## Limits
 
-- Claude Code doesn't let a plugin change the **main session's** model or effort: only you can, with `/model` and `/effort`. The plugin recommends, and Claude relays the recommendation.
+- In regular `claude`, a plugin can't change the model or effort of the **main conversation**: the plugin works around it by delegating (`delegate` mode). For a real automatic switch of the session itself, use `tr-claude`.
 - The classifier is deterministic (regexes, FR/EN): instant and token-free, but imperfect. Claude is told to flag a classification that contradicts its understanding of the project, and you can correct it with an override or a profile rule.
 - See "Hypotheses" and "Doubts" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-verifications-hypotheses-and-doubts).
 

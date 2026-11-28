@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""tr-claude: Claude Code on autopilot (main-session model + effort switched automatically).
+
+Runs `claude` in stream-json mode and, before each of your requests:
+  1. classifies it (same policy as the hooks),
+  2. if needed, asks the outgoing model for a written handoff (large contexts),
+  3. switches model (control request `set_model`) and effort
+     (`apply_flag_settings` -> effortLevel); the plugin's PreModelSwitch hook
+     writes the automatic handoff document before the switch takes effect,
+  4. sends the request. Tool permissions are asked here, in the terminal.
+
+Usage: tr-claude [--model M] [--effort E] [--yes-edits | --allow-all] [-- extra claude args]
+In-session commands: /status, /pin <model> [effort], /auto, /quit (other /commands go to Claude).
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from token_router import autopilot as ap  # noqa: E402
+from token_router import classify as clf  # noqa: E402
+from token_router import config as cfg  # noqa: E402
+from token_router import state as st  # noqa: E402
+
+DIM, BOLD, CYAN, YEL, RED, RST = ("\033[2m", "\033[1m", "\033[36m", "\033[33m", "\033[31m", "\033[0m") if sys.stdout.isatty() else ("",) * 6
+READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet",
+                   "Agent", "Task", "Skill", "ToolSearch", "WebSearch"}
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+
+def say(msg, color=DIM):
+    sys.stdout.write("%s%s%s\n" % (color, msg, RST))
+    sys.stdout.flush()
+
+
+class Driver:
+    def __init__(self, args, extra):
+        self.args, self.extra = args, extra
+        self.policy = cfg.load_policy(os.getcwd())
+        self.proc = None
+        self.model = None
+        self.effort = None
+        self.pinned = False
+        self.history = []
+        self.last_tier = None
+        self.context_tokens = 0
+        self.always_allow = set(READ_ONLY_TOOLS)
+        if args.yes_edits:
+            self.always_allow |= EDIT_TOOLS
+        self.allow_all = args.allow_all
+        self.session_id = None
+        self.prompts_sent = 0
+
+    # ------------------------------------------------------------------ process
+    def start(self, model, effort):
+        claude = shutil.which("claude")
+        if not claude:
+            sys.exit("claude introuvable dans le PATH")
+        cmd = [claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+               "--permission-prompt-tool", "stdio", "--model", model, "--effort", effort] + self.extra
+        env = dict(os.environ, TOKEN_ROUTER_DRIVER="1")
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
+        self.model, self.effort = model, effort
+
+    def send(self, obj):
+        self.proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        self.proc.stdin.flush()
+
+    def control(self, request):
+        rid = "tr-" + uuid.uuid4().hex[:8]
+        self.send({"type": "control_request", "request_id": rid, "request": request})
+        return self.pump(until_control=rid)
+
+    # ------------------------------------------------------------------ event loop
+    def pump(self, until_control=None):
+        """Read events until a turn result (or the given control response). Returns the payload."""
+        for line in self.proc.stdout:
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            kind = ev.get("type")
+            if kind == "control_response":
+                resp = ev.get("response", {})
+                if until_control and resp.get("request_id") == until_control:
+                    if resp.get("subtype") == "error":
+                        say("  ! contrôle refusé : %s" % resp.get("error"), RED)
+                    return resp
+            elif kind == "control_request":
+                self.on_control_request(ev)
+            elif kind == "system" and ev.get("subtype") == "init":
+                self.session_id = ev.get("session_id")
+            elif kind == "assistant":
+                self.on_assistant(ev)
+            elif kind == "result":
+                cost = ev.get("total_cost_usd")
+                say("  ─ fin du tour · %s / %s · coût cumulé %s" % (self.model, self.effort,
+                                                                     "%.4f $" % cost if cost is not None else "?"))
+                if not until_control:
+                    return ev
+        say("Claude Code s'est arrêté.", RED)
+        sys.exit(self.proc.wait())
+
+    def on_assistant(self, ev):
+        msg = ev.get("message") or {}
+        sub = ev.get("parent_tool_use_id") is not None
+        if not sub:
+            usage = msg.get("usage") or {}
+            ctx = sum(int(usage.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+            self.context_tokens = ctx or self.context_tokens
+        for block in msg.get("content") or []:
+            if block.get("type") == "text" and block.get("text", "").strip():
+                if sub:
+                    continue
+                sys.stdout.write("\n" + block["text"].strip() + "\n")
+            elif block.get("type") == "tool_use":
+                inp = block.get("input") or {}
+                detail = inp.get("file_path") or inp.get("command") or inp.get("pattern") or inp.get("description") or ""
+                if block.get("name") in ("Agent", "Task"):
+                    detail = "%s — %s" % (inp.get("subagent_type", "?"), inp.get("description", ""))
+                say("%s  • %s %s" % ("    " if sub else "", block.get("name"), str(detail).splitlines()[0][:110] if detail else ""))
+        sys.stdout.flush()
+
+    def on_control_request(self, ev):
+        req, rid = ev.get("request") or {}, ev.get("request_id")
+        if req.get("subtype") != "can_use_tool":
+            self.send({"type": "control_response", "response": {"subtype": "error", "request_id": rid,
+                                                                 "error": "unsupported by tr-claude"}})
+            return
+        tool, inp = req.get("tool_name"), req.get("input") or {}
+        target = os.path.abspath(inp.get("file_path") or "")
+        if self.allow_all or tool in self.always_allow:
+            ok = True
+        elif tool in EDIT_TOOLS and target.startswith(os.path.join(os.getcwd(), ".token-router") + os.sep):
+            ok = True  # handoff documents written by the plugin's own skill
+        else:
+            detail = inp.get("command") or inp.get("file_path") or json.dumps(inp, ensure_ascii=False)[:200]
+            ans = self.ask("%s? Autoriser %s : %s  [o]ui / [n]on / [t]oujours pour %s > %s" % (YEL, tool, detail, tool, RST))
+            ok = ans in ("o", "oui", "y", "yes", "t", "toujours", "a")
+            if ans in ("t", "toujours", "a"):
+                self.always_allow.add(tool)
+        resp = {"behavior": "allow", "updatedInput": inp} if ok else {"behavior": "deny", "message": "Refusé par l'utilisateur."}
+        self.send({"type": "control_response", "response": {"subtype": "success", "request_id": rid, "response": resp}})
+
+    @staticmethod
+    def ask(prompt):
+        try:
+            return input(prompt).strip().lower()
+        except EOFError:
+            return "n"
+
+    # ------------------------------------------------------------------ routing
+    def label(self, alias, effort):
+        return "%s / %s" % (self.policy["models"].get(alias, {}).get("label", alias), effort)
+
+    def route(self, prompt):
+        d = clf.classify(prompt, self.policy, previous_tier=self.last_tier)
+        if self.pinned or d.get("off"):
+            return
+        p = ap.plan(self.policy, {"model": self.model, "effort": self.effort}, d, self.history, self.context_tokens)
+        if not d.get("neutral"):
+            self.history.append({"model": d["model"], "effort": d["effort"], "tier": d["tier"]})
+            del self.history[:-10]
+            self.last_tier = d["tier"]
+        st.log_event("autopilot", {"tier": d.get("tier"), "model": p["model"], "effort": p["effort"],
+                                   "switch": p["switch"], "reason": p["reason"]}, os.getcwd())
+        if not p["switch"]:
+            return
+        say("  ⇄ token-router : %s → %s  (T%s « %s » ; %s)" % (self.label(self.model, self.effort),
+                                                             self.label(p["model"], p["effort"]),
+                                                             d.get("tier"), d.get("tier_name"), p["reason"]), CYAN)
+        if ap.wants_authored_handoff(self.policy, p, self.prompts_sent):
+            say("  ✎ passation rédigée par %s avant le changement…" % self.model, CYAN)
+            self.send_user("[token-router autopilot] Le modèle de la session va passer à %s. Rédige maintenant la "
+                           "passation avec le skill token-router:handoff, sans rien faire d'autre. Le changement de modèle est "
+                           "automatique : ne donne aucune commande /model ou /effort à l'utilisateur. Arrête-toi ensuite."
+                           % self.label(p["model"], p["effort"]))
+            self.pump()
+        if p["model"] != self.model:
+            r = self.control({"subtype": "set_model", "model": p["model"]})
+            if r.get("subtype") == "success":
+                self.model = p["model"]
+        if p["effort"] != self.effort:
+            r = self.control({"subtype": "apply_flag_settings", "settings": {"effortLevel": p["effort"]}})
+            if r.get("subtype") == "success":
+                self.effort = p["effort"]
+
+    def send_user(self, text):
+        self.send({"type": "user", "message": {"role": "user", "content": text}})
+
+    # ------------------------------------------------------------------ REPL
+    def local_command(self, line):
+        parts = line.split()
+        if parts[0] == "/quit":
+            self.proc.stdin.close()
+            sys.exit(0)
+        if parts[0] == "/status":
+            say("modèle %s · effort %s · contexte ~%s tokens · %s" % (self.model, self.effort, self.context_tokens,
+                                                                       "épinglé" if self.pinned else "automatique"), CYAN)
+            return True
+        if parts[0] == "/auto":
+            self.pinned = False
+            say("routage automatique réactivé", CYAN)
+            return True
+        if parts[0] == "/pin" and len(parts) >= 2:
+            self.pinned = True
+            self.control({"subtype": "set_model", "model": parts[1]})
+            self.model = parts[1]
+            if len(parts) >= 3:
+                self.control({"subtype": "apply_flag_settings", "settings": {"effortLevel": parts[2]}})
+                self.effort = parts[2]
+            say("épinglé sur %s / %s (/auto pour revenir)" % (self.model, self.effort), CYAN)
+            return True
+        return False
+
+    def read_prompt(self):
+        try:
+            lines = [input("%s› %s" % (BOLD, RST))]
+            while lines[-1].endswith("\\"):
+                lines[-1] = lines[-1][:-1]
+                lines.append(input("  "))
+            return "\n".join(lines).strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+
+    def run(self):
+        say("tr-claude — pilote automatique token-router (modèle et effort choisis à chaque demande). /quit pour sortir.", CYAN)
+        first = self.read_prompt()
+        while first is not None and not first:
+            first = self.read_prompt()
+        if first is None:
+            return 0
+        if self.args.model:
+            self.pinned = True
+            model, effort = self.args.model, self.args.effort or "medium"
+        else:
+            d = clf.classify(first, self.policy)
+            if d.get("off") or d.get("neutral"):
+                t = cfg.tier(self.policy, self.policy.get("default_tier", 3))
+                model, effort = t["model"], t["effort"]
+            else:
+                model, effort = d["model"], d["effort"]
+                self.history.append({"model": model, "effort": effort, "tier": d["tier"]})
+                self.last_tier = d["tier"]
+                say("  ⇢ token-router : démarrage sur %s (T%d « %s »)" % (self.label(model, effort), d["tier"], d["tier_name"]), CYAN)
+        self.start(model, self.args.effort or effort)
+        prompt = first
+        while True:
+            if not (prompt.startswith("/") and self.local_command(prompt)):
+                if not prompt.startswith("/"):
+                    self.route(prompt)
+                self.send_user(prompt)
+                self.prompts_sent += 1
+                try:
+                    self.pump()
+                except KeyboardInterrupt:
+                    self.control({"subtype": "interrupt"})
+                    say("  interrompu", YEL)
+            prompt = self.read_prompt()
+            if prompt is None:
+                self.proc.stdin.close()
+                return self.proc.wait()
+            while not prompt:
+                prompt = self.read_prompt() or ""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", help="épingle un modèle (désactive le routage automatique)")
+    parser.add_argument("--effort", help="effort de départ")
+    parser.add_argument("--yes-edits", action="store_true", help="autorise Edit/Write sans demander")
+    parser.add_argument("--allow-all", action="store_true", help="autorise tous les outils sans demander (autonomie totale ; à réserver à un environnement isolé)")
+    args, extra = parser.parse_known_args()
+    if extra[:1] == ["--"]:
+        extra = extra[1:]
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL) if hasattr(signal, "SIGPIPE") else None
+    return Driver(args, extra).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

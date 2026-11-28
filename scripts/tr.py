@@ -7,6 +7,7 @@
   tr.py handoff-auto              write an automatic handoff now
   tr.py detect                    cheap stack detection (JSON)
   tr.py profile-template          print the project profile template
+  tr.py install-launcher [dir]    install the `tr-claude` autopilot launcher (default ~/.local/bin)
 """
 import json
 import os
@@ -99,13 +100,33 @@ def cmd_detect(_args, _policy):
     print(json.dumps(dict(info, profile_exists=os.path.exists(cfg.profile_path())), ensure_ascii=False, indent=1))
 
 
+def cmd_install_launcher(args, _policy):
+    """Write an executable `tr-claude` wrapper (default ~/.local/bin) pointing at this plugin copy."""
+    target_dir = os.path.expanduser(args[0]) if args else os.path.join(os.path.expanduser("~"), ".local", "bin")
+    os.makedirs(target_dir, exist_ok=True)
+    script = os.path.join(cfg.PLUGIN_ROOT, "scripts", "tr_claude.py")
+    if os.name == "nt":
+        path = os.path.join(target_dir, "tr-claude.cmd")
+        content = '@echo off\r\npython "%s" %%*\r\n' % script
+    else:
+        path = os.path.join(target_dir, "tr-claude")
+        content = '#!/bin/sh\nexec python3 "%s" "$@"\n' % script
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(content)
+    os.chmod(path, 0o755)
+    on_path = target_dir in os.environ.get("PATH", "").split(os.pathsep)
+    print("Lanceur installé : %s" % path)
+    if not on_path:
+        print("Attention : %s n'est pas dans le PATH (ajoute-le, ou lance le chemin complet)." % target_dir)
+
+
 def cmd_profile_template(_args, _policy):
     print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "token-router.json"), encoding="utf-8").read())
 
 
 COMMANDS = {
     "route": cmd_route, "status": cmd_status, "handoff-path": cmd_handoff_path,
-    "handoff-auto": cmd_handoff_auto, "detect": cmd_detect, "profile-template": cmd_profile_template,
+    "handoff-auto": cmd_handoff_auto, "install-launcher": cmd_install_launcher, "detect": cmd_detect, "profile-template": cmd_profile_template,
 }
 
 

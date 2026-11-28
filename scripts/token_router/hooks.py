@@ -120,19 +120,29 @@ def user_prompt(data, policy):
                             "current_model": cur_model, "current_effort": cur_effort,
                             "reasons": d["reasons"]}, cwd)
 
+    if os.environ.get("TOKEN_ROUTER_DRIVER") == "1":
+        # tr-claude autopilot already switched model/effort before sending this prompt.
+        st.save(state, cwd)
+        return None
+
     rec = "%s, effort %s" % (_label(policy, d["model"]), d["effort"])
     head = "%s Tâche classée T%d « %s » (%s). Recommandé : %s." % (TAG, d["tier"], d["tier_name"], "; ".join(d["reasons"]), rec)
     cur = "Session actuelle : %s, effort %s." % (_label(policy, cur_model), cur_effort or "?")
+    mode = ms.get("on_upgrade", "delegate")
     key = "%s/%s" % (d["model"], d["effort"])
-    recently = (state.get("last_suggestion") == key
+    recently = (mode != "delegate" and state.get("last_suggestion") == key
                 and state["prompt_count"] - state.get("last_suggestion_at", 0) < ms.get("repeat_after_prompts", 4))
+    er_rec, er_cur = clf.effort_rank(d["effort"]), clf.effort_rank(cur_effort)
+    upgrade = cur_rank is None or rec_rank > cur_rank
+    effort_gap = (not upgrade and rec_rank == cur_rank and er_rec is not None and er_cur is not None and er_rec > er_cur)
     out = None
 
-    if cur_rank is None or rec_rank > cur_rank:
-        # Upgrade needed: quality first.
+    if mode == "delegate" and (upgrade or (effort_gap and d["tier"] >= ms.get("delegate_effort_gap_min_tier", 4))):
+        out = " ".join([head, cur, _delegate_text(policy, d, cur_rank is None)])
+    elif upgrade:
         if not recently:
             cmd = "`/model %s` puis `/effort %s`" % (d["model"], d["effort"])
-            if ms.get("on_upgrade", "pause") == "pause":
+            if mode == "pause":
                 cond = ("" if cur_rank is not None else
                         "Modèle actuel inconnu du plugin : si tu es déjà %s ou plus capable, ignore ce qui suit et traite la demande ; sinon, " % _label(policy, d["model"]))
                 body = cond + ("Qualité prioritaire : AVANT de commencer, (1) rédige la passation avec le skill "
@@ -144,22 +154,22 @@ def user_prompt(data, policy):
                 body = "Signale en une ligne à l'utilisateur que %s est recommandé, puis traite la demande." % cmd
             out = " ".join([head, cur, body])
             state["last_suggestion"], state["last_suggestion_at"] = key, state["prompt_count"]
-    elif rec_rank == cur_rank:
-        er_rec, er_cur = clf.effort_rank(d["effort"]), clf.effort_rank(cur_effort)
-        if ms.get("suggest_effort_changes", True) and er_rec is not None and er_cur is not None and er_rec > er_cur and not recently:
+    elif effort_gap:
+        if mode != "delegate" and ms.get("suggest_effort_changes", True) and not recently:
             out = " ".join([head, cur, "Même modèle, effort insuffisant : signale en une ligne à l'utilisateur "
                             "que `/effort %s` est recommandé (pas de passation nécessaire), puis traite la demande." % d["effort"]])
             state["last_suggestion"], state["last_suggestion_at"] = key, state["prompt_count"]
-    else:
-        # Current model is stronger than needed: prefer delegation over switching (keeps the cache).
+    elif rec_rank < cur_rank:
+        # Current model is stronger than needed: delegation keeps the cache and costs less.
         parts = []
         if d["tier"] <= ms.get("delegate_hint_max_tier", 1):
-            agent = "token-router:scout" if d["kind"] in ("explore", "unknown") else "token-router:verifier" if d["kind"] == "tests" else "token-router:scout"
-            parts.append("Tâche légère : si elle demande plusieurs lectures/recherches, délègue-la à %s (Haiku) plutôt que de la faire ici." % agent)
+            agent = "token-router:verifier" if d["kind"] == "tests" else "token-router:scout"
+            parts.append("Tâche légère : si elle demande plusieurs lectures ou recherches, délègue-la à %s (Haiku) "
+                         "au lieu de la faire ici." % agent)
         dg = ms.get("downgrade", {})
         streak = dg.get("streak", 3)
         recent = hist[-streak:]
-        if (dg.get("enabled") and len(recent) >= streak and cur_rank is not None
+        if (mode != "delegate" and dg.get("enabled") and len(recent) >= streak and cur_rank is not None
                 and all(cur_rank - cfg.model_rank(policy, h["model"]) >= dg.get("min_rank_gap", 2) for h in recent)
                 and (ctx_tokens or 0) <= dg.get("max_context_tokens", 60000) and not recently):
             parts.append("Les %d dernières demandes ne nécessitent pas %s : propose (une ligne) `/model %s` + `/effort %s` "
@@ -171,6 +181,27 @@ def user_prompt(data, policy):
 
     st.save(state, cwd)
     return _ctx("UserPromptSubmit", out) if out else None
+
+
+def _delegate_text(policy, d, unknown_model):
+    """Autonomous mode inside the normal TUI: run the task through a sub-agent at the right level."""
+    if d["tier"] >= 6:
+        agent = "token-router:deep-solver"
+    elif d["kind"] == "review":
+        agent = "token-router:reviewer"
+    elif d["kind"] == "design":
+        agent = "token-router:architect (conception, lecture seule ; puis implémente via general-purpose si on te demande aussi le code)"
+    else:
+        agent = "general-purpose"
+    cond = ("Modèle actuel inconnu du plugin : si tu es déjà %s ou plus capable avec un effort suffisant, ignore ce qui suit. "
+            % _label(policy, d["model"])) if unknown_model else ""
+    return cond + (
+        "Mode autonome : ne demande rien à l'utilisateur. Exécute cette demande via un sous-agent au bon niveau : appelle "
+        "l'outil Agent avec subagent_type %s et un brief autonome (objectif, contexte utile de la conversation, fichiers "
+        "concernés, contraintes du projet, critère de fin). Termine le brief par la balise `tr:t%d` : le hook fixera "
+        "%s / effort %s et joindra un document de passation. Ensuite vérifie le résultat et réponds à l'utilisateur. "
+        "Ne fais toi-même que les lectures rapides nécessaires au brief."
+        % (agent, d["tier"], _label(policy, d["model"]), d["effort"]))
 
 
 # --------------------------------------------------------------------------- PreToolUse(Agent)

@@ -127,8 +127,9 @@
   },
 
   "main_session": {
-    "_doc": "The plugin cannot change the main session's model: it recommends /model and /effort. on_upgrade: 'pause' = Claude writes the handoff and asks before working; 'advise' = Claude flags it and continues.",
-    "on_upgrade": "pause",
+    "_doc": "In the normal TUI the plugin cannot switch the main session's model (use tr-claude for that). on_upgrade: 'delegate' (default, autonomous) = Claude runs the task through a sub-agent routed to the right model/effort; 'pause' = handoff then ask the user to run /model + /effort; 'advise' = one line, then work.",
+    "on_upgrade": "delegate",
+    "delegate_effort_gap_min_tier": 4,
     "advise_only_if_gap_below": 1,
     "suggest_effort_changes": true,
     "delegate_hint_max_tier": 1,
@@ -140,6 +141,13 @@
     "_doc": "max_model caps the tier (e.g. 'opus' if Fable is unavailable or too expensive). min_tier is a quality floor.",
     "max_model": "fable",
     "min_tier": 0
+  },
+
+  "autopilot": {
+    "_doc": "tr-claude driver: real main-session switches. Upgrades are immediate; downgrades wait for a streak and a small context (prompt cache).",
+    "downgrade_streak": 2,
+    "downgrade_max_context_tokens": 90000,
+    "authored_handoff_min_prompts": 3
   },
 
   "handoff": {

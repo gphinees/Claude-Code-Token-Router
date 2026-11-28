@@ -9,14 +9,16 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+from token_router import autopilot as ap  # noqa: E402
 from token_router import classify as clf  # noqa: E402
 from token_router import config as cfg  # noqa: E402
 
 HOOK = os.path.join(ROOT, "scripts", "tr_hook.py")
 
 
-def run_hook(payload, project):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=project)
+def run_hook(payload, project, **extra_env):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project, **extra_env)
+    env.pop("TOKEN_ROUTER_DRIVER", None) if "TOKEN_ROUTER_DRIVER" not in extra_env else None
     env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
     env.pop("ANTHROPIC_MODEL", None)
     out = subprocess.run([sys.executable, HOOK], input=json.dumps(payload), capture_output=True,
@@ -106,6 +108,40 @@ class ClassifierTests(unittest.TestCase):
         self.assertIsNone(cfg.model_rank(self.policy, "default"))
 
 
+class AutopilotPlanTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.policy = cfg.load_policy("/nonexistent-project")
+
+    def dec(self, text):
+        return clf.classify(text, self.policy)
+
+    def test_upgrade_is_immediate(self):
+        p = ap.plan(self.policy, {"model": "sonnet", "effort": "high"}, self.dec("Conçois l'architecture du module"), [], 50000)
+        self.assertEqual((p["switch"], p["model"], p["effort"], p["direction"]), (True, "opus", "high", "up"))
+        self.assertTrue(p["model_change"])
+        self.assertTrue(ap.wants_authored_handoff(self.policy, p, 5))
+        self.assertFalse(ap.wants_authored_handoff(self.policy, p, 1))
+
+    def test_effort_only_upgrade(self):
+        p = ap.plan(self.policy, {"model": "opus", "effort": "medium"}, self.dec("race condition intermittente"), [], 0)
+        self.assertEqual((p["switch"], p["model"], p["effort"], p["model_change"]), (True, "opus", "high", False))
+
+    def test_downgrade_needs_streak_and_small_context(self):
+        light = self.dec("Où est définie la fonction parse_config ?")
+        cur = {"model": "opus", "effort": "high"}
+        hist = [{"model": light["model"], "effort": light["effort"]}]
+        self.assertFalse(ap.plan(self.policy, cur, light, hist, 1000)["switch"])
+        hist2 = hist * 2
+        p = ap.plan(self.policy, cur, light, hist2, 1000)
+        self.assertEqual((p["switch"], p["model"], p["direction"]), (True, "haiku", "down"))
+        self.assertFalse(ap.plan(self.policy, cur, light, hist2, 200000)["switch"])
+
+    def test_neutral_keeps(self):
+        p = ap.plan(self.policy, {"model": "opus", "effort": "high"}, self.dec("ok merci"), [], 0)
+        self.assertFalse(p["switch"])
+
+
 class HookTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -123,7 +159,35 @@ class HookTests(unittest.TestCase):
         self.assertIn("token-router:scout", ctx)
         self.assertIn("setup-profile", ctx)
 
+    def set_profile(self, policy):
+        os.makedirs(os.path.join(self.project, ".claude"), exist_ok=True)
+        with open(os.path.join(self.project, ".claude", "token-router.json"), "w") as fh:
+            json.dump({"policy": policy}, fh)
+
+    def test_upgrade_delegates_autonomously_by_default(self):
+        out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                            prompt="Implémente la pagination de l'endpoint /users"), self.project)
+        ctx = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Mode autonome", ctx)
+        self.assertIn("tr:t3", ctx)
+        self.assertNotIn("/model", ctx)
+        # delegation instruction is repeated for every prompt that needs it
+        out2 = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                             prompt="Implémente aussi le tri de l'endpoint /users"), self.project)
+        self.assertIn("Mode autonome", out2["hookSpecificOutput"]["additionalContext"])
+
+    def test_driver_mode_is_silent(self):
+        out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
+                            prompt="Conçois l'architecture du module de facturation"), self.project, TOKEN_ROUTER_DRIVER="1")
+        self.assertIsNone(out)
+
+    def test_delegated_brief_tag_routes_subagent(self):
+        ti = {"description": "Pagination", "prompt": "Ajoute la pagination à /users. tr:t3", "subagent_type": "general-purpose"}
+        new = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project)["hookSpecificOutput"]["updatedInput"]
+        self.assertEqual((new["model"], new["effort"]), ("opus", "medium"))
+
     def test_upgrade_recommendation_pause(self):
+        self.set_profile({"main_session": {"on_upgrade": "pause"}})
         out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
                             prompt="Conçois l'architecture du module de facturation"), self.project)
         ctx = out["hookSpecificOutput"]["additionalContext"]
@@ -143,6 +207,7 @@ class HookTests(unittest.TestCase):
         self.assertIsNone(run_hook(dict(self.base, hook_event_name="UserPromptSubmit", prompt="ok merci"), self.project))
 
     def test_effort_only_suggestion(self):
+        self.set_profile({"main_session": {"on_upgrade": "advise"}})
         write_transcript(self.transcript, model="claude-opus-5-5", effort="medium")
         out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
                             prompt="Il y a une race condition intermittente dans le worker"), self.project)

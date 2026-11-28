@@ -31,7 +31,7 @@ On top of the type, three cross-cutting signals modulate the level. **Risk**: an
 
 ### 1.3 Constraints imposed by Claude Code (verified, see §4)
 
-1. **The plugin cannot change the main session's model or effort.** Only the user can, with `/model` and `/effort`. So the plugin *recommends*, and Claude relays the recommendation.
+1. **From a hook, the plugin cannot change the main session's model or effort.** Neither `/model` nor a live settings edit works: tested, the file is reloaded (`ConfigChange` fires) but the model stays the same. However, a process that **drives** Claude Code in `stream-json` mode can send the `set_model` and `apply_flag_settings` (`effortLevel`) control requests used by the Agent SDK. Tested: Haiku → Sonnet mid-session, with `PreModelSwitch` firing (`source: "sdk"`). Hence two autonomous modes (§2.5).
 2. **It can change each sub-agent's model and effort.** A `PreToolUse` hook on the `Agent` tool returns `updatedInput` with `model` (an alias) and `effort`.
 3. **It can act before each model switch.** The `PreModelSwitch` hook runs *before* the switch (`from_model`, `to_model`, `transcript_path`), and `PostModelSwitch` injects context into the incoming model.
 
@@ -116,13 +116,28 @@ The `routing` skill sets the delegation policy, aligned with the doc's orchestra
 
 The automatic document links to the latest written handoff if it's recent (20 min by default). `handoff.require_authored: true` makes `PreModelSwitch` ask for confirmation when no written handoff exists.
 
+### 2.5 Main-session autonomy
+
+| Mode | Mechanism | When to use it |
+|---|---|---|
+| **`tr-claude`** (autopilot) | `scripts/tr_claude.py` runs `claude -p --input-format stream-json --output-format stream-json --permission-prompt-tool stdio`, classifies each request, then sends `set_model` / `apply_flag_settings` before passing it on. Tool permissions (`can_use_tool`) are asked in the terminal. | A real, automatic switch of the conversation's model and effort |
+| **`delegate`** (default in regular `claude`) | The `UserPromptSubmit` hook tells Claude to run the task through a sub-agent with the `tr:tN` tag; the `PreToolUse(Agent)` hook routes that sub-agent to tier N's model/effort and attaches a handoff brief. | Keeping the full Claude Code interface |
+| `pause` / `advise` | Recommends `/model` + `/effort` to the user | Manual control |
+
+`tr-claude` switching policy (`autopilot.py`, unit-tested):
+- upgrade immediately (quality first);
+- downgrade only after `downgrade_streak` lighter requests **and** a context under `downgrade_max_context_tokens` (the prompt cache is tied to the model and effort);
+- a neutral request ("ok", "thanks") changes nothing;
+- before a model change, once at least `authored_handoff_min_prompts` exchanges have happened, the outgoing model writes the handoff (`handoff` skill). The `PreModelSwitch` hook writes the automatic handoff in every case.
+
 ---
 
 ## 3. Implementation
 
 - `scripts/tr_hook.py`: single entry point for the hooks, **fail-open** (an error is logged to `.token-router/state/decisions.log.jsonl` and never blocks anything).
 - `scripts/token_router/`: `classify.py` (classifier), `hooks.py` (handlers), `handoff.py` (documents), `transcript.py` (defensive transcript extraction), `config.py` (policy merge), `project.py` (detection), `state.py` (per-session state).
-- `scripts/tr.py`: CLI used by the skills (`route`, `status`, `handoff-path`, `detect`, `profile-template`, `handoff-auto`).
+- `scripts/tr_claude.py` + `token_router/autopilot.py`: the `tr-claude` autopilot.
+- `scripts/tr.py`: CLI used by the skills (`route`, `status`, `handoff-path`, `detect`, `profile-template`, `handoff-auto`, `install-launcher`).
 - `config/policy.json`: the whole policy as data (tiers, patterns, bounds, thresholds), overridable by the profile.
 - Python 3 standard library only, no dependencies.
 
@@ -136,12 +151,15 @@ The automatic document links to the latest written handoff if it's recent (20 mi
 - `PreModelSwitch` fires before `/model` with `from_model`, `to_model`, `context_tokens`, `estimated_cache_write_usd`, `transcript_path`. `PostModelSwitch` fires after, and its injected context was read by the new model (Opus opened the handoff document on its own).
 - Full end-to-end scenario: a design prompt on Sonnet → `handoff` skill → written handoff in `.token-router/handoffs/` → request for `/model opus` + `/effort high` → stop.
 - The `PreToolUse` input contains the session's effort (`effort.level`); the transcript holds `message.model` and `effort` for each assistant reply.
+- `tr-claude` autopilot (real scenario): starts on Haiku/medium for a search → design request → handoff written by Haiku → automatic switch to Opus/high (`set_model` + `apply_flag_settings`) → automatic `PreModelSwitch` handoff → Opus reads the documents and answers; "merci" triggers no switch.
+- `delegate` mode (real scenario, regular `claude` on Sonnet): the design request is handed to `token-router:architect` with `tr:t4` and runs on Opus 5.5 / high, with no intervention.
 - `claude plugin validate` passes. Installation via `claude plugin marketplace add` + `claude plugin install` works.
 
 ### Hypotheses
 - **The project description** is supplied by the profile (the request's placeholder wasn't filled in).
 - **The transcript format** is not a documented API: extraction is defensive, and if the format changes, the handoff documents lose some detail but the hooks keep working.
 - **Classifier thresholds and patterns** (FR/EN) are a reasoned starting point, not a measurement. The doc insists on evaluating on your own workload: adjust `policy.json` or the profile based on `decisions.log.jsonl`.
+- **The `stream-json` control protocol** (`set_model`, `apply_flag_settings`, `can_use_tool`, `interrupt`) is the Agent SDK's. It is used directly here and isn't documented as a stable public API: a Claude Code update may require adapting `tr_claude.py`.
 - `permissionDecision: "allow"` on `Agent` is needed for `updatedInput` to be applied without auto mode refusing it. Launching a sub-agent isn't dangerous in itself: the sub-agent's tools stay subject to the usual permissions.
 
 ### Doubts

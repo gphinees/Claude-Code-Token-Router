@@ -7,7 +7,7 @@ description: Politique de choix du modèle et de l'effort (token-router). À app
 
 Les hooks du plugin classent chaque demande et chaque délégation, puis :
 - **sous-agents** : ils fixent automatiquement `model` et `effort` sur chaque appel Agent. Tu n'as rien à faire ; n'indique `model`/`effort` toi-même que pour une raison précise liée au projet (le hook la respecte, sauf si un signal de risque impose un modèle plus capable) ;
-- **session principale** : le plugin ne peut pas changer ton modèle. Il t'envoie une recommandation `[token-router]` : suis-la telle qu'elle est formulée (mode « pause » : passation puis demande à l'utilisateur de lancer `/model` et `/effort` ; mode « advise » : une ligne d'information, puis tu travailles).
+- **session principale** : si un message `[token-router]` contient « Mode autonome », exécute la tâche via le sous-agent indiqué, avec un brief autonome terminé par la balise `tr:tN` fournie, sans rien demander à l'utilisateur ; puis vérifie et restitue le résultat. Dans les modes « pause » / « advise », suis la recommandation telle qu'elle est formulée. Sous `tr-claude`, le modèle et l'effort sont changés automatiquement : ne propose jamais `/model` ni `/effort`.
 
 ## Échelle utilisée (sources : docs « Choisir un modèle » et « Optimiser coût et intelligence »)
 
