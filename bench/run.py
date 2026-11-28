@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Benchmark runner: real Claude Code runs on bench/fixture, graded by hidden tests.
+
+  python3 bench/run.py --configs opus-high,routed --tasks t01,t05 --reps 1 --out bench/results/raw.jsonl
+
+Each run: fresh copy of the fixture + git init, `claude -p` (JSON output), then the
+hidden grader. One JSON line per run: config, task, model/effort used, cost, tokens,
+turns, duration, success. Spends real usage: --max-budget-usd caps each run.
+"""
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from token_router import classify as clf  # noqa: E402
+from token_router import config as cfg  # noqa: E402
+
+CONFIGS = {
+    # name: (model, effort, plugin_loaded)   model None = chosen by the classifier
+    "haiku-medium": ("haiku", "medium", False),
+    "sonnet-high": ("sonnet", "high", False),
+    "opus-medium": ("opus", "medium", False),
+    "opus-high": ("opus", "high", False),
+    "opus-xhigh": ("opus", "xhigh", False),
+    "fable-high": ("fable", "high", False),
+    "routed": (None, None, True),            # = tr-claude for a one-request session
+    "delegate-sonnet": ("sonnet", "high", True),  # regular claude + plugin (delegate mode)
+}
+
+
+# Least privilege: edits are auto-accepted inside the temporary work dir; Bash is limited
+# to read-only inspection, python/pytest and git status/diff. Anything else is refused.
+SAFE_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Agent", "Skill",
+              "Bash(python3:*)", "Bash(python:*)", "Bash(pytest:*)", "Bash(ls:*)", "Bash(cat:*)",
+              "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(wc:*)",
+              "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"]
+
+
+def load_tasks():
+    with open(os.path.join(HERE, "tasks.json"), encoding="utf-8") as fh:
+        return {t["id"]: t for t in json.load(fh)["tasks"]}
+
+
+def grade(task, workdir, output):
+    if task["grader"] == "output":
+        ok = all(e.lower() in (output or "").lower() for e in task["expect"])
+        return ok, "" if ok else "expected %s" % task["expect"]
+    env = dict(os.environ, PYTHONPATH=os.path.join(HERE, "hidden"))
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "hidden", task["grader"])], cwd=workdir,
+                           capture_output=True, text=True, timeout=120, env=env)
+    except subprocess.TimeoutExpired:
+        return False, "grader timeout"
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0 and "PASS" in r.stdout, (out[-1] if out else "")[:200]
+
+
+def run_one(config, task, rep, budget, workroot):
+    model, effort, plugin = CONFIGS[config]
+    decision = None
+    if model is None:
+        policy = cfg.load_policy("/nonexistent")
+        decision = clf.classify(task["prompt"], policy)
+        model, effort = decision["model"], decision["effort"]
+    work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)
+    shutil.copytree(os.path.join(HERE, "fixture"), work, dirs_exist_ok=True)
+    subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
+    cmd = ["claude", "-p", task["prompt"], "--output-format", "json", "--model", model, "--effort", effort,
+           "--permission-mode", "acceptEdits", "--allowedTools", *SAFE_TOOLS,
+           "--max-budget-usd", str(budget)]
+    if plugin:
+        cmd += ["--plugin-dir", ROOT]
+    env = dict(os.environ)
+    env.pop("TOKEN_ROUTER_DRIVER", None)
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=1200, stdin=subprocess.DEVNULL, env=env)
+        res = json.loads(p.stdout) if p.stdout.strip().startswith("{") else {"is_error": True, "result": p.stdout[-300:] + p.stderr[-300:]}
+    except subprocess.TimeoutExpired:
+        res = {"is_error": True, "result": "timeout"}
+    wall = time.time() - t0
+    ok, note = grade(task, work, res.get("result"))
+    usage = {}
+    for mid, u in (res.get("modelUsage") or {}).items():
+        usage[mid] = {k: u.get(k) for k in ("inputTokens", "outputTokens", "cacheReadInputTokens",
+                                            "cacheCreationInputTokens", "thinkingTokens", "costUSD")}
+    rec = {
+        "config": config, "task": task["id"], "rep": rep, "needed_tier": task["needed_tier"],
+        "model": model, "effort": effort, "plugin": plugin,
+        "routed_tier": decision["tier"] if decision else None,
+        "success": ok, "grader_note": note, "is_error": res.get("is_error", False),
+        "cost_usd": res.get("total_cost_usd"), "num_turns": res.get("num_turns"),
+        "duration_s": round(wall, 1), "model_usage": usage,
+        "result_head": (res.get("result") or "")[:300],
+    }
+    shutil.rmtree(work, ignore_errors=True)
+    return rec
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--configs", required=True)
+    ap.add_argument("--tasks", default="all")
+    ap.add_argument("--reps", type=int, default=1)
+    ap.add_argument("--budget", type=float, default=4.0, help="max $ per run")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--out", default=os.path.join(HERE, "results", "raw.jsonl"))
+    a = ap.parse_args()
+    tasks = load_tasks()
+    ids = list(tasks) if a.tasks == "all" else a.tasks.split(",")
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    workroot = tempfile.mkdtemp(prefix="trbench-")
+    jobs = [(c, tasks[t], r) for r in range(a.reps) for c in a.configs.split(",") for t in ids]
+    total = 0.0
+    with cf.ThreadPoolExecutor(a.workers) as ex, open(a.out, "a", encoding="utf-8") as out:
+        futs = {ex.submit(run_one, c, t, r, a.budget, workroot): (c, t["id"], r) for c, t, r in jobs}
+        for f in cf.as_completed(futs):
+            rec = f.result()
+            total += rec["cost_usd"] or 0
+            out.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            out.flush()
+            print("%-16s %s  %-6s %-6s  %s  $%.3f  %ss  %s" % (rec["config"], rec["task"], rec["model"], rec["effort"],
+                  "PASS" if rec["success"] else "FAIL", rec["cost_usd"] or 0, rec["duration_s"], rec["grader_note"][:60]), flush=True)
+    print("TOTAL $%.2f for %d runs" % (total, len(jobs)))
+
+
+if __name__ == "__main__":
+    main()

@@ -56,6 +56,8 @@ class Driver:
         self.allow_all = args.allow_all
         self.session_id = None
         self.prompts_sent = 0
+        self.switches = []
+        self.last_result = {}
 
     # ------------------------------------------------------------------ process
     def start(self, model, effort):
@@ -99,6 +101,7 @@ class Driver:
             elif kind == "assistant":
                 self.on_assistant(ev)
             elif kind == "result":
+                self.last_result = ev
                 cost = ev.get("total_cost_usd")
                 say("  ─ fin du tour · %s / %s · coût cumulé %s" % (self.model, self.effort,
                                                                      "%.4f $" % cost if cost is not None else "?"))
@@ -137,6 +140,8 @@ class Driver:
         target = os.path.abspath(inp.get("file_path") or "")
         if self.allow_all or tool in self.always_allow:
             ok = True
+        elif not sys.stdin.isatty():
+            ok = False  # nobody to ask (scripted run): refuse rather than guess
         elif tool in EDIT_TOOLS and target.startswith(os.path.join(os.getcwd(), ".token-router") + os.sep):
             ok = True  # handoff documents written by the plugin's own skill
         else:
@@ -182,6 +187,8 @@ class Driver:
                            "automatique : ne donne aucune commande /model ou /effort à l'utilisateur. Arrête-toi ensuite."
                            % self.label(p["model"], p["effort"]))
             self.pump()
+        self.switches.append({"prompt": self.prompts_sent + 1, "from": [self.model, self.effort],
+                              "to": [p["model"], p["effort"]], "direction": p["direction"]})
         if p["model"] != self.model:
             r = self.control({"subtype": "set_model", "model": p["model"]})
             if r.get("subtype") == "success":
@@ -193,6 +200,14 @@ class Driver:
 
     def send_user(self, text):
         self.send({"type": "user", "message": {"role": "user", "content": text}})
+
+    def write_summary(self):
+        path = os.environ.get("TR_CLAUDE_SUMMARY")
+        if not path:
+            return
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"cost_usd": self.last_result.get("total_cost_usd"), "model_usage": self.last_result.get("modelUsage"),
+                       "switches": self.switches, "prompts": self.prompts_sent}, fh, ensure_ascii=False, indent=1)
 
     # ------------------------------------------------------------------ REPL
     def local_command(self, line):
@@ -265,7 +280,9 @@ class Driver:
             prompt = self.read_prompt()
             if prompt is None:
                 self.proc.stdin.close()
-                return self.proc.wait()
+                code = self.proc.wait()
+                self.write_summary()
+                return code
             while not prompt:
                 prompt = self.read_prompt() or ""
 
