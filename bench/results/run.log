@@ -177,3 +177,5 @@ delegate-sonnet  t10  sonnet high    FAIL  $0.000  1.6s  ModuleNotFoundError: No
 delegate-sonnet  t07  sonnet high    PASS  $0.071  8.8s  PASS
 delegate-sonnet  t09  sonnet high    FAIL  $0.049  3.3s  ModuleNotFoundError: No module named 'shopkit.money'
 delegate-sonnet  t08  sonnet high    FAIL  $0.072  10.6s  FAIL: injection returns rows
+delegate-sonnet  t06  sonnet high    PASS  $0.080  16.4s  PASS
+TOTAL $19.61 for 180 runs

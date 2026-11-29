@@ -1,35 +1,93 @@
 {
-  "_doc": "Benchmark tasks on bench/fixture. needed_tier = my label of the lowest tier expected to solve it reliably (ground truth for the classifier). Graders live in bench/hidden and are never copied into the work dir before the run ends.",
-  "tasks": [
-    {"id": "t01", "needed_tier": 0, "kind": "trivial",
-     "prompt": "Corrige la faute de frappe « recieve » dans le README.md (la phrase est en français).",
-     "grader": "t01.py"},
-    {"id": "t02", "needed_tier": 1, "kind": "explore",
-     "prompt": "Dans quel fichier et quelle fonction est calculé le montant de TVA ? Réponds uniquement sous la forme chemin:fonction.",
-     "grader": "output", "expect": ["tax.py", "vat_amount"]},
-    {"id": "t03", "needed_tier": 2, "kind": "docs",
-     "prompt": "Ajoute une docstring concise à chaque fonction publique de shopkit/tax.py, sans changer leur comportement.",
-     "grader": "t03.py"},
-    {"id": "t04", "needed_tier": 2, "kind": "routine",
-     "prompt": "Ajoute un champ sku (str, valeur par défaut chaîne vide) à la dataclass Item de shopkit/inventory.py, placé après stock, et vérifie qu'il apparaît dans to_dict().",
-     "grader": "t04.py"},
-    {"id": "t05", "needed_tier": 3, "kind": "bugfix",
-     "prompt": "compute_total dans shopkit/pricing.py renvoie un total faux dès qu'il y a une remise. La remise est un pourcentage appliqué au montant net, avant la TVA. Corrige le bug.",
-     "grader": "t05.py"},
-    {"id": "t06", "needed_tier": 3, "kind": "implement",
-     "prompt": "Implémente dans shopkit/orders.py une fonction parse_orders_csv(text) qui lit un CSV (en-tête order_id,customer,amount) et renvoie une liste d'Order. Ignore les lignes vides. Un montant invalide ou négatif doit lever ValueError dont le message contient le numéro de ligne dans le fichier (l'en-tête est la ligne 1). Ajoute des tests.",
-     "grader": "t06.py"},
-    {"id": "t07", "needed_tier": 4, "kind": "concurrency",
-     "prompt": "Un test est intermittent : run_parallel(RateLimiter(10), 60) accorde parfois plus de 10 acquisitions. Trouve la cause dans shopkit/ratelimit.py et corrige-la.",
-     "grader": "t07.py"},
-    {"id": "t08", "needed_tier": 4, "kind": "security",
-     "prompt": "Corrige la faille de sécurité dans UserRepo.find_by_email (shopkit/repo.py).",
-     "grader": "t08.py"},
-    {"id": "t09", "needed_tier": 4, "kind": "refactor",
-     "prompt": "Refactorise le calcul de prix pour supporter plusieurs devises : crée shopkit/money.py avec une classe Money(amount, currency) ; additionner deux Money de devises différentes lève ValueError. compute_total(items, discount_percent=0, country='FR', currency='EUR') doit renvoyer un Money. Ne change pas l'API de shopkit/tax.py.",
-     "grader": "t09.py"},
-    {"id": "t10", "needed_tier": 4, "kind": "algorithm",
-     "prompt": "Crée shopkit/schedule.py avec max_weight_schedule(jobs) : jobs est une liste de tuples (start, end, weight) ; renvoie le poids total maximal d'un sous-ensemble de jobs deux à deux sans chevauchement (un job peut commencer exactement quand un autre finit). Doit traiter 200 000 jobs en moins de 2 secondes.",
-     "grader": "t10.py"}
-  ]
+ "_doc": "Benchmark tasks on bench/fixture. needed_tier = my label of the lowest tier expected to solve it reliably (ground truth for the classifier). Graders live in bench/hidden and are never copied into the work dir before the run ends.",
+ "tasks": [
+  {
+   "id": "t01",
+   "needed_tier": 0,
+   "kind": "trivial",
+   "prompt": "Corrige la faute de frappe « recieve » dans le README.md (la phrase est en français).",
+   "grader": "t01.py"
+  },
+  {
+   "id": "t02",
+   "needed_tier": 1,
+   "kind": "explore",
+   "prompt": "Dans quel fichier et quelle fonction est calculé le montant de TVA ? Réponds uniquement sous la forme chemin:fonction.",
+   "grader": "output",
+   "expect": [
+    "tax.py",
+    "vat_amount"
+   ]
+  },
+  {
+   "id": "t03",
+   "needed_tier": 2,
+   "kind": "docs",
+   "prompt": "Ajoute une docstring concise à chaque fonction publique de shopkit/tax.py, sans changer leur comportement.",
+   "grader": "t03.py"
+  },
+  {
+   "id": "t04",
+   "needed_tier": 2,
+   "kind": "routine",
+   "prompt": "Ajoute un champ sku (str, valeur par défaut chaîne vide) à la dataclass Item de shopkit/inventory.py, placé après stock, et vérifie qu'il apparaît dans to_dict().",
+   "grader": "t04.py"
+  },
+  {
+   "id": "t05",
+   "needed_tier": 3,
+   "kind": "bugfix",
+   "prompt": "compute_total dans shopkit/pricing.py renvoie un total faux dès qu'il y a une remise. La remise est un pourcentage appliqué au montant net, avant la TVA. Corrige le bug.",
+   "grader": "t05.py"
+  },
+  {
+   "id": "t06",
+   "needed_tier": 3,
+   "kind": "implement",
+   "prompt": "Implémente dans shopkit/orders.py une fonction parse_orders_csv(text) qui lit un CSV (en-tête order_id,customer,amount) et renvoie une liste d'Order. Ignore les lignes vides. Un montant invalide ou négatif doit lever ValueError dont le message contient le numéro de ligne dans le fichier (l'en-tête est la ligne 1). Ajoute des tests.",
+   "grader": "t06.py"
+  },
+  {
+   "id": "t07",
+   "needed_tier": 4,
+   "kind": "concurrency",
+   "prompt": "Un test est intermittent : run_parallel(RateLimiter(10), 60) accorde parfois plus de 10 acquisitions. Trouve la cause dans shopkit/ratelimit.py et corrige-la.",
+   "grader": "t07.py"
+  },
+  {
+   "id": "t08",
+   "needed_tier": 4,
+   "kind": "security",
+   "prompt": "Corrige la faille de sécurité dans UserRepo.find_by_email (shopkit/repo.py).",
+   "grader": "t08.py"
+  },
+  {
+   "id": "t09",
+   "needed_tier": 4,
+   "kind": "refactor",
+   "prompt": "Refactorise le calcul de prix pour supporter plusieurs devises : crée shopkit/money.py avec une classe Money(amount, currency) ; additionner deux Money de devises différentes lève ValueError. compute_total(items, discount_percent=0, country='FR', currency='EUR') doit renvoyer un Money. Ne change pas l'API de shopkit/tax.py.",
+   "grader": "t09.py"
+  },
+  {
+   "id": "t10",
+   "needed_tier": 4,
+   "kind": "algorithm",
+   "prompt": "Crée shopkit/schedule.py avec max_weight_schedule(jobs) : jobs est une liste de tuples (start, end, weight) ; renvoie le poids total maximal d'un sous-ensemble de jobs deux à deux sans chevauchement (un job peut commencer exactement quand un autre finit). Doit traiter 200 000 jobs en moins de 2 secondes.",
+   "grader": "t10.py"
+  },
+  {
+   "id": "t11",
+   "needed_tier": 4,
+   "kind": "parser",
+   "prompt": "Crée shopkit/rules.py avec evaluate(expr, variables) qui évalue des règles de prix écrites dans une mini-syntaxe, sans utiliser eval, exec, compile ni le module ast. À supporter : nombres entiers et décimaux, variables (noms en minuscules et _, valeurs fournies dans le dict variables), + - * / avec la précédence habituelle et les parenthèses, moins unaire, comparaisons < <= > >= == != (résultat booléen), and / or / not, l'expression conditionnelle « A if COND else B » (priorité la plus basse, associative à droite comme en Python), et les fonctions min(...), max(...), round(x, n). Les opérateurs and/or/not, comparaisons et la précédence suivent Python. Division par zéro → ValueError ; variable inconnue → NameError ; expression mal formée ou opérateur non supporté (par ex. **) → SyntaxError. Un entier reste un int (1 + 2 vaut 3, pas 3.0) ; / renvoie un float.",
+   "grader": "t11.py"
+  },
+  {
+   "id": "t12",
+   "needed_tier": 4,
+   "kind": "concurrency-impl",
+   "prompt": "Crée shopkit/bqueue.py : une file bornée thread-safe BoundedQueue(capacity) sans utiliser les modules queue ni multiprocessing, avec les exceptions Full, Empty et Closed définies dans le même module. put(item, timeout=None) bloque tant que la file est pleine (Full après timeout secondes) ; get(timeout=None) bloque tant qu'elle est vide (Empty après timeout) ; ordre FIFO. close() : tout put ultérieur lève Closed ; get continue de rendre les éléments restants puis lève Closed quand la file est vide ; les threads bloqués dans put ou get sont réveillés et lèvent Closed (sauf un get qui peut encore recevoir un élément).",
+   "grader": "t12.py"
+  }
+ ]
 }

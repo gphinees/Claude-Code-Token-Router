@@ -31,7 +31,12 @@ def pct(a, b):
 
 
 def main():
-    raw = [r for r in load("raw.jsonl") if not r.get("is_error") or r.get("cost_usd")]
+    allraw = load("raw.jsonl")
+    # runs cut short by the account usage limit are measurement failures, not model failures
+    limited = [r for r in allraw if "limit" in (r.get("result_head") or "").lower() and r.get("is_error")]
+    raw = [r for r in allraw if r not in limited and (not r.get("is_error") or r.get("cost_usd"))]
+    if os.environ.get("BENCH_EXCLUDE_TASKS"):
+        raw = [r for r in raw if r["task"] not in os.environ["BENCH_EXCLUDE_TASKS"].split(",")]
     by_cfg = collections.defaultdict(list)
     by_task_cfg = collections.defaultdict(list)
     for r in raw:
@@ -40,7 +45,8 @@ def main():
     cfgs = [c for c in ORDER if c in by_cfg]
     tasks = sorted({r["task"] for r in raw})
     L = ["# Résultats du banc d'essai token-router", ""]
-    L += ["Runs : %d · dépense totale du banc : %.2f $" % (len(raw), sum(r["cost_usd"] or 0 for r in raw)), ""]
+    L += ["Runs valides : %d (exclus : %d interrompus par la limite d'usage du compte) · dépense totale du banc : %.2f $ (prix catalogue)"
+          % (len(raw), len(limited), sum(r["cost_usd"] or 0 for r in allraw)), ""]
 
     # 1. per config
     L += ["## 1. Par configuration (10 tâches × répétitions)", "",
