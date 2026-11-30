@@ -32,6 +32,7 @@ CONFIGS = {
     "opus-xhigh": ("opus", "xhigh", False),
     "fable-high": ("fable", "high", False),
     "routed": (None, None, True),            # = tr-claude for a one-request session
+    "routed-escalate": (None, None, True),   # same, after the switch to the "escalate" strategy
     "delegate-sonnet": ("sonnet", "high", True),  # regular claude + plugin (delegate mode)
 }
 

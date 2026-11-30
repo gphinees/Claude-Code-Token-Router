@@ -198,7 +198,33 @@ class Driver:
             if r.get("subtype") == "success":
                 self.effort = p["effort"]
 
+    def auto_escalate(self):
+        """Verified failure (tests still failing at the end of the turn) -> next rung, retry automatically."""
+        limit = int(self.policy.get("autopilot", {}).get("max_auto_escalations", 2))
+        for _ in range(limit):
+            if not self.session_id or self.pinned:
+                return
+            s = st.load(self.session_id, os.getcwd())
+            lt = s.get("last_test") or {}
+            if not lt.get("failed") or lt.get("ts", 0) <= getattr(self, "_turn_start", 0):
+                return
+            new = clf.next_rung(self.policy, self.last_tier if self.last_tier is not None else 1)
+            t = cfg.tier(self.policy, new)
+            if (t["model"], t["effort"]) == (self.model, self.effort):
+                return
+            say("  ↑ token-router : tests en échec → %s (montée automatique)" % self.label(t["model"], t["effort"]), CYAN)
+            self.switches.append({"prompt": self.prompts_sent, "from": [self.model, self.effort], "to": [t["model"], t["effort"]], "direction": "up-auto"})
+            if t["model"] != self.model and self.control({"subtype": "set_model", "model": t["model"]}).get("subtype") == "success":
+                self.model = t["model"]
+            if t["effort"] != self.effort and self.control({"subtype": "apply_flag_settings", "settings": {"effortLevel": t["effort"]}}).get("subtype") == "success":
+                self.effort = t["effort"]
+            self.last_tier = new
+            self._turn_start = __import__("time").time()
+            self.send_user("[token-router] Les tests échouent encore. Reprends la tâche avec ce modèle plus capable, corrige la cause et relance les tests.")
+            self.pump()
+
     def send_user(self, text):
+        self._turn_start = __import__("time").time()
         self.send({"type": "user", "message": {"role": "user", "content": text}})
 
     def write_summary(self):
@@ -272,6 +298,21 @@ class Driver:
                     self.route(prompt)
                 self.send_user(prompt)
                 self.prompts_sent += 1
+                try:
+                    self.pump()
+                    self.auto_escalate()
+                except KeyboardInterrupt:
+                    self.control({"subtype": "interrupt"})
+                    say("  interrompu", YEL)
+                prompt = self.read_prompt()
+                if prompt is None:
+                    self.proc.stdin.close()
+                    code = self.proc.wait()
+                    self.write_summary()
+                    return code
+                while not prompt:
+                    prompt = self.read_prompt() or ""
+                continue
                 try:
                     self.pump()
                 except KeyboardInterrupt:

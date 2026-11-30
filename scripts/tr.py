@@ -124,9 +124,31 @@ def cmd_profile_template(_args, _policy):
     print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "token-router.json"), encoding="utf-8").read())
 
 
+def cmd_map(_args, _policy):
+    from token_router import savers
+    path, n = savers.build_map()
+    print("Carte écrite : %s (%d fichiers)" % (os.path.relpath(path, cfg.project_dir()), n))
+
+
+def cmd_audit(_args, _policy):
+    from token_router import savers
+    r = savers.audit()
+    for f in r["files"]:
+        print("CLAUDE.md : %s (~%d tokens par session)" % (f["path"], f["tokens_est"]))
+    print("Serveurs MCP : %s" % (", ".join(r["mcp_servers"]) or "aucun"))
+    print("Constats :")
+    for x in r["findings"]:
+        print("  - " + x)
+
+
+def cmd_memory(_args, _policy):
+    from token_router import savers
+    print(savers.memory_tail(n=30, max_chars=6000) or "(mémoire vide)")
+
+
 COMMANDS = {
     "route": cmd_route, "status": cmd_status, "handoff-path": cmd_handoff_path,
-    "handoff-auto": cmd_handoff_auto, "install-launcher": cmd_install_launcher, "detect": cmd_detect, "profile-template": cmd_profile_template,
+    "handoff-auto": cmd_handoff_auto, "install-launcher": cmd_install_launcher, "map": cmd_map, "audit": cmd_audit, "memory": cmd_memory, "detect": cmd_detect, "profile-template": cmd_profile_template,
 }
 
 

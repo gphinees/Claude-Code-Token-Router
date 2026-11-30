@@ -59,7 +59,7 @@ def _profile_floors(policy, norm):
     return floor, reasons
 
 
-def classify(text, policy, previous_tier=None, context="main"):
+def classify(text, policy, previous_tier=None, context="main", failed=False):
     """Return a decision dict: tier, model, effort, kind, reasons, confidence, override flags."""
     norm = normalize(text)
     reasons = []
@@ -116,15 +116,23 @@ def classify(text, policy, previous_tier=None, context="main"):
         if tier_id < 3 and kind_name not in ("explore",):
             tier_id = 3
 
-    # 4. failure feedback -> escalate
+    # 3b. strategy "escalate" (default, from the benchmark): start low, climb only on verified failure
+    needed_tier = tier_id
+    if policy.get("strategy", "escalate") == "escalate":
+        start = int(policy.get("start_tiers", {}).get(str(tier_id), tier_id))
+        if start < tier_id:
+            reasons.append("stratégie escalade : départ T%d (besoin estimé T%d), montée seulement si échec vérifié" % (start, tier_id))
+            tier_id = start
+
+    # 4. failure (user words or failing tests) -> next rung of the ladder
     fail = policy.get("failure", {})
-    hit = _any(fail.get("patterns", []), norm)
+    hit = _any(fail.get("patterns", []), norm) or ("tests en échec" if failed else None)
     if hit and previous_tier is not None:
-        new = min(int(previous_tier) + 1, len(policy["tiers"]) - 1)
+        new = next_rung(policy, int(previous_tier))
         neutral = False
         if new > tier_id:
             tier_id = new
-            reasons.append("échec signalé (« %s ») : escalade d'un cran" % hit.strip())
+            reasons.append("échec vérifié (« %s ») : escalade d'un cran" % hit.strip())
 
     # 5. project profile floors and limits
     floor, preasons = _profile_floors(policy, norm)
@@ -168,12 +176,18 @@ def classify(text, policy, previous_tier=None, context="main"):
         "kind": kind_name,
         "confidence": confidence,
         "neutral": neutral,
+        "needed_tier": needed_tier,
         "why": t.get("why", ""),
         "reasons": reasons,
         "forced_model": forced_model,
         "forced_effort": forced_effort,
         "context": context,
     }
+
+
+def next_rung(policy, tier_id):
+    ladder = policy.get("escalation_ladder", [0, 1, 2, 4, 5, 6])
+    return next((t for t in ladder if t > tier_id), ladder[-1])
 
 
 def effort_rank(effort):

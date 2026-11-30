@@ -12,6 +12,7 @@ from . import classify as clf
 from . import config as cfg
 from . import handoff as ho
 from . import project as proj
+from . import savers
 from . import state as st
 from . import transcript as tr
 
@@ -84,6 +85,22 @@ def session_start(data, policy):
         "token-router:deep-solver (problème très difficile ou très long). Le modèle de la session principale ne peut être "
         "changé que par l'utilisateur (/model, /effort) : suis les recommandations [token-router] quand elles apparaissent.",
     ]
+    sv = policy.get("savers", {})
+    if sv.get("project_map", True):
+        try:
+            if savers.map_is_stale(cwd):
+                savers.build_map(cwd)
+            lines.append("Carte du projet (fichiers + fonctions + lignes) : .token-router/map.md — lis-la avant d'explorer le code, "
+                         "puis ouvre directement les bons fichiers/lignes.")
+        except OSError:
+            pass
+    if sv.get("memory", True):
+        mem = savers.memory_tail(cwd)
+        if mem:
+            lines.append("Mémoire du projet (décisions des sessions précédentes, complète dans .token-router/memory.md) :\n" + mem)
+    if sv.get("terse", True):
+        lines.append("Style économe : réponses courtes et directes, pas de préambule ni de récapitulatif de ce que tu viens de faire, "
+                     "pas de reformulation de la demande ; code et faits d'abord. Développe seulement si l'utilisateur le demande.")
     if data.get("source") in ("resume", "compact"):
         latest = ho.latest_authored(policy, cwd) or ho.latest_any(policy, cwd)
         if latest:
@@ -102,7 +119,10 @@ def user_prompt(data, policy):
         st.save(state, cwd)
         return None
 
-    d = clf.classify(prompt, policy, previous_tier=state.get("last_tier"))
+    lt = state.get("last_test") or {}
+    failed = bool(lt.get("failed")) and lt.get("ts", 0) > state.get("last_prompt_ts", 0)
+    state["last_prompt_ts"] = __import__("time").time()
+    d = clf.classify(prompt, policy, previous_tier=state.get("last_tier"), failed=failed)
     if d.get("off") or d.get("neutral"):
         st.save(state, cwd)
         return None
@@ -329,10 +349,40 @@ def post_model_switch(data, policy):
     return _ctx("PostModelSwitch", msg)
 
 
+def pre_tool(data, policy):
+    tool = data.get("tool_name")
+    if tool in ("Agent", "Task"):
+        return pre_agent(data, policy)
+    if tool == "Bash" and policy.get("savers", {}).get("compact_output", True):
+        ti = dict(data.get("tool_input") or {})
+        wrapped = savers.compact_command(ti.get("command", ""), os.path.join(cfg.PLUGIN_ROOT, "scripts", "tr_compact.py"))
+        if wrapped:
+            ti["command"] = wrapped
+            # no permissionDecision: the normal permission rules still apply to the command
+            return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": ti}}
+    return None
+
+
+def post_tool(data, policy):
+    if data.get("tool_name") == "Bash":
+        savers.record_test_result(data, data.get("cwd"))
+    return None
+
+
+def stop(data, policy):
+    cwd = data.get("cwd")
+    if policy.get("savers", {}).get("memory", True):
+        savers.update_memory(data.get("transcript_path"), cwd)
+    return None
+
+
 HANDLERS = {
     "SessionStart": session_start,
     "UserPromptSubmit": user_prompt,
-    "PreToolUse": pre_agent,
+    "PreToolUse": pre_tool,
+    "PostToolUse": post_tool,
+    "PostToolUseFailure": post_tool,
+    "Stop": stop,
     "PreModelSwitch": pre_model_switch,
     "PostModelSwitch": post_model_switch,
 }

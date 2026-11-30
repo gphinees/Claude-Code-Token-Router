@@ -50,6 +50,8 @@ def load_policy(cwd=None):
     if profile:
         policy = deep_merge(policy, profile.get("policy", {}))
         policy["_profile"] = profile
+    if os.environ.get("TOKEN_ROUTER_STRATEGY"):
+        policy["strategy"] = os.environ["TOKEN_ROUTER_STRATEGY"]
     return policy
 
 

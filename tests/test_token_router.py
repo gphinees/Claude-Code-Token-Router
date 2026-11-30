@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+os.environ["TOKEN_ROUTER_STRATEGY"] = "quality"  # ladder tests; escalate strategy tested separately
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
@@ -276,3 +277,48 @@ class HookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaversAndEscalationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        os.environ["CLAUDE_PROJECT_DIR"] = self.tmp.name
+
+    def tearDown(self):
+        os.environ.pop("CLAUDE_PROJECT_DIR", None)
+        self.tmp.cleanup()
+
+    def test_escalate_starts_low_and_climbs(self):
+        p = cfg.deep_merge(cfg.load_policy("/x"), {})
+        p["strategy"] = "escalate"
+        d = clf.classify("Il y a une race condition intermittente dans le worker", p)
+        self.assertEqual((d["tier"], d["needed_tier"], d["model"]), (2, 4, "sonnet"))
+        d2 = clf.classify("corrige la suite", p, previous_tier=d["tier"], failed=True)
+        self.assertEqual((d2["tier"], d2["model"], d2["effort"]), (4, "opus", "high"))
+        self.assertEqual(clf.next_rung(p, 1), 2)
+
+    def test_test_result_and_compaction(self):
+        from token_router import savers, state as st
+        data = {"session_id": "s", "cwd": self.tmp.name, "hook_event_name": "PostToolUse",
+                "tool_input": {"command": "python3 -m pytest -q"}, "tool_response": {"stdout": "1 failed, 3 passed"}}
+        self.assertTrue(savers.record_test_result(data, self.tmp.name))
+        self.assertTrue(st.load("s", self.tmp.name)["last_test"]["failed"])
+        self.assertIsNone(savers.record_test_result(dict(data, tool_input={"command": "ls"}), self.tmp.name))
+        self.assertIn("pipefail", savers.compact_command("pytest -q", "/c.py"))
+        self.assertIsNone(savers.compact_command("pytest -q | tail", "/c.py"))
+
+    def test_map_and_memory(self):
+        from token_router import savers
+        with open(os.path.join(self.tmp.name, "a.py"), "w") as fh:
+            fh.write("def f(x):\n    return x\n\nclass K:\n    def m(self):\n        pass\n")
+        path, n = savers.build_map(self.tmp.name)
+        txt = open(path, encoding="utf-8").read()
+        self.assertIn("f(x):1", txt)
+        self.assertIn("class K:4 [m]", txt)
+        self.assertFalse(savers.map_is_stale(self.tmp.name))
+        t = os.path.join(self.tmp.name, "t.jsonl")
+        write_transcript(t)
+        _p, added = savers.update_memory(t, self.tmp.name)
+        self.assertEqual(added, 1)
+        self.assertEqual(savers.update_memory(t, self.tmp.name)[1], 0)
+        self.assertIn("module csv", savers.memory_tail(self.tmp.name))

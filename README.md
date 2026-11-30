@@ -65,6 +65,26 @@ In the session: `/status`, `/pin opus high` (pins, disables routing), `/auto` (r
 
 How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each request, classifies it, then sends the `set_model` and `apply_flag_settings` (`effortLevel`) control requests, the mechanism the Agent SDK uses. Upgrades are immediate; downgrades wait for 2 consecutive light requests and a context under 90k tokens (a switch rewrites the prompt cache).
 
+## Token savers (v1.1)
+
+Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, details in `bench/results/REPORT.md`):
+
+| Configuration | Success | Average cost / task |
+|---|---|---|
+| Opus 5.5 / high, fixed | 97 % | 0.173 $ |
+| v1.0 routing ("quality first") | 97 % | 0.142 $ |
+| **v1.1 routing ("start low, escalate on failure")**, 1 pass | 92 % (11/12) | **0.083 $ (−52 % vs Opus high)** |
+| Haiku 5.5, fixed | 94 % | 0.008 $ |
+
+- **`escalate` strategy (default)**: start low (Haiku / Sonnet), escalate one notch only on a *verified* failure: tests failing (`PostToolUse` hook) or user feedback. `tr-claude` escalates and retries automatically (2 times max). Risky tasks start at Sonnet high, critical ones at Opus high. `"strategy": "quality"` restores the old behaviour.
+- **Project map** (`.token-router/map.md`): files + functions + line numbers, regenerated automatically when stale, so the model opens the right file without exploring.
+- **Memory** (`.token-router/memory.md`): decisions extracted at the end of each turn and re-injected (last 8) at the next session.
+- **Concise style**: no preamble or recap, which cuts output tokens.
+- **Test output compaction** (`savers.compact_output`, off by default because the rewritten command no longer matches `Bash(...)` permission rules): only failures + summary.
+- **`/token-router:audit`**: overly long or stale CLAUDE.md, MCP servers to disable.
+
+Not yet measured: the map, memory and concise style (the benchmark's tiny project doesn't show them). To measure on your project: `python3 bench/run.py --configs routed-escalate,opus-high --tasks all --reps 3`.
+
 ## Routing ladder
 
 | Tier | When | Model / effort |
