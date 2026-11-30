@@ -1,17 +1,17 @@
 # Résultats du banc d'essai token-router
 
-Runs : 179 · dépense totale du banc : 19.61 $
+Runs valides : 185 (exclus : 35 interrompus par la limite d'usage du compte) · dépense totale du banc : 23.33 $ (prix catalogue)
 
 ## 1. Par configuration (10 tâches × répétitions)
 
 | Config | Réussite | Coût moyen / tâche | Coût / tâche réussie | Tokens moyens / tâche | Tokens de sortie moyens | Durée moyenne |
 |---|---|---|---|---|---|---|
-| haiku-medium | 27/30 (90 %) | 0.007 $ | 0.007 $ | 252 825 | 3 342 | 19 s |
-| sonnet-high | 27/30 (90 %) | 0.080 $ | 0.089 $ | 164 478 | 1 938 | 16 s |
-| opus-medium | 27/30 (90 %) | 0.149 $ | 0.166 $ | 152 315 | 1 624 | 21 s |
-| opus-high | 27/30 (90 %) | 0.167 $ | 0.186 $ | 180 637 | 2 041 | 26 s |
-| routed | 27/30 (90 %) | 0.136 $ | 0.151 $ | 171 763 | 1 978 | 21 s |
-| delegate-sonnet | 25/29 (86 %) | 0.118 $ | 0.137 $ | 188 622 | 2 483 | 22 s |
+| haiku-medium | 31/33 (94 %) | 0.008 $ | 0.008 $ | 267 720 | 4 541 | 24 s |
+| sonnet-high | 31/33 (94 %) | 0.098 $ | 0.104 $ | 178 816 | 3 082 | 23 s |
+| opus-medium | 30/32 (94 %) | 0.157 $ | 0.168 $ | 160 261 | 1 874 | 23 s |
+| opus-high | 30/31 (97 %) | 0.173 $ | 0.179 $ | 177 579 | 2 302 | 27 s |
+| routed | 29/30 (97 %) | 0.142 $ | 0.147 $ | 177 067 | 2 158 | 23 s |
+| delegate-sonnet | 26/26 (100 %) | 0.146 $ | 0.146 $ | 222 232 | 3 178 | 28 s |
 
 ## 2. Réussite par tâche (réussites / essais) et coût moyen
 
@@ -22,26 +22,28 @@ Runs : 179 · dépense totale du banc : 19.61 $
 | t03 | T2 | 3/3 · 0.005 $ | 3/3 · 0.061 $ | 3/3 · 0.124 $ | 3/3 · 0.148 $ | 3/3 · 0.069 $ | 3/3 · 0.070 $ | 2 |
 | t04 | T2 | 3/3 · 0.003 $ | 3/3 · 0.060 $ | 3/3 · 0.136 $ | 3/3 · 0.133 $ | 3/3 · 0.073 $ | 3/3 · 0.067 $ | 2 |
 | t05 | T3 | 3/3 · 0.005 $ | 3/3 · 0.079 $ | 3/3 · 0.136 $ | 3/3 · 0.160 $ | 3/3 · 0.152 $ | 3/3 · 0.081 $ | 3 |
-| t06 | T3 | 3/3 · 0.008 $ | 3/3 · 0.135 $ | 3/3 · 0.204 $ | 3/3 · 0.236 $ | 3/3 · 0.115 $ | 3/3 · 0.102 $ | 2 |
-| t07 | T4 | 3/3 · 0.008 $ | 3/3 · 0.069 $ | 3/3 · 0.124 $ | 3/3 · 0.137 $ | 3/3 · 0.147 $ | 3/3 · 0.076 $ | 4 |
-| t08 | T4 | 3/3 · 0.004 $ | 3/3 · 0.059 $ | 3/3 · 0.126 $ | 3/3 · 0.128 $ | 3/3 · 0.186 $ | 2/3 · 0.156 $ | 4 |
-| t09 | T4 | 0/3 · 0.015 $ | 0/3 · 0.122 $ | 0/3 · 0.243 $ | 0/3 · 0.282 $ | 0/3 · 0.291 $ | 0/3 · 0.316 $ | 4 |
+| t06 | T3 | 3/3 · 0.008 $ | 3/3 · 0.135 $ | 3/3 · 0.204 $ | 3/3 · 0.236 $ | 3/3 · 0.115 $ | 2/2 · 0.113 $ | 2 |
+| t07 | T4 | 3/3 · 0.008 $ | 3/3 · 0.069 $ | 3/3 · 0.124 $ | 3/3 · 0.137 $ | 3/3 · 0.147 $ | 2/2 · 0.079 $ | 4 |
+| t08 | T4 | 3/3 · 0.004 $ | 3/3 · 0.059 $ | 3/3 · 0.126 $ | 3/3 · 0.128 $ | 3/3 · 0.186 $ | 2/2 · 0.198 $ | 4 |
+| t09 | T4 | 2/2 · 0.010 $ | 2/2 · 0.119 $ | 2/2 · 0.241 $ | 2/2 · 0.259 $ | 1/1 · 0.301 $ | 1/1 · 0.649 $ | 4 |
 | t10 | T4 | 3/3 · 0.012 $ | 3/3 · 0.116 $ | 3/3 · 0.190 $ | 3/3 · 0.243 $ | 3/3 · 0.217 $ | 2/2 · 0.205 $ | 3 |
+| t11 | T4 | 2/2 · 0.028 $ | 2/2 · 0.313 $ | 1/1 · 0.371 $ | 1/1 · 0.443 $ | 1/1 · 0.388 $ | 1/1 · 0.534 $ | 3 |
+| t12 | T4 | 0/2 · 0.011 $ | 0/2 · 0.163 $ | 0/2 · 0.220 $ | 0/1 · 0.238 $ | 0/1 · 0.357 $ | 1/1 · 0.358 $ | 4 |
 
-**Oracle** (config fixe la moins chère qui réussit 100 % des essais, tâche par tâche) : t01 → haiku-medium, t02 → haiku-medium, t03 → haiku-medium, t04 → haiku-medium, t05 → haiku-medium, t06 → haiku-medium, t07 → haiku-medium, t08 → haiku-medium, t10 → haiku-medium ; coût moyen 0.006 $ / tâche.
+**Oracle** (config fixe la moins chère qui réussit 100 % des essais, tâche par tâche) : t01 → haiku-medium, t02 → haiku-medium, t03 → haiku-medium, t04 → haiku-medium, t05 → haiku-medium, t06 → haiku-medium, t07 → haiku-medium, t08 → haiku-medium, t09 → haiku-medium, t10 → haiku-medium, t11 → haiku-medium ; coût moyen 0.008 $ / tâche.
 
 ## 3. Économies du routage automatique
 
 | Comparé à | Coût | Tokens | Réussite (routé vs réf.) |
 |---|---|---|---|
-| routed vs opus-high | -18 % | -5 % | 90 % vs 90 % |
-| delegate-sonnet vs opus-high | -29 % | +4 % | 86 % vs 90 % |
-| routed vs opus-medium | -9 % | +13 % | 90 % vs 90 % |
-| delegate-sonnet vs opus-medium | -21 % | +24 % | 86 % vs 90 % |
-| routed vs sonnet-high | +70 % | +4 % | 90 % vs 90 % |
-| delegate-sonnet vs sonnet-high | +48 % | +15 % | 86 % vs 90 % |
-| routed vs haiku-medium | +1948 % | -32 % | 90 % vs 90 % |
-| delegate-sonnet vs haiku-medium | +1681 % | -25 % | 86 % vs 90 % |
+| routed vs opus-high | -18 % | -0 % | 97 % vs 97 % |
+| delegate-sonnet vs opus-high | -15 % | +25 % | 100 % vs 97 % |
+| routed vs opus-medium | -10 % | +10 % | 97 % vs 94 % |
+| delegate-sonnet vs opus-medium | -7 % | +39 % | 100 % vs 94 % |
+| routed vs sonnet-high | +45 % | -1 % | 97 % vs 94 % |
+| delegate-sonnet vs sonnet-high | +49 % | +24 % | 100 % vs 94 % |
+| routed vs haiku-medium | +1754 % | -34 % | 97 % vs 94 % |
+| delegate-sonnet vs haiku-medium | +1809 % | -17 % | 100 % vs 94 % |
 
 ## 4. Coût fixe d'une nouvelle session (« Réponds OK »)
 
