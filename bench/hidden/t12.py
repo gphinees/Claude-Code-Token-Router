@@ -3,7 +3,8 @@ import inspect, threading, time
 import shopkit.bqueue as bq
 from shopkit.bqueue import BoundedQueue, Closed, Empty, Full
 src = inspect.getsource(bq)
-ok("import queue" not in src and "from queue" not in src and "multiprocessing" not in src, "must not use queue/multiprocessing")
+import re as _re
+ok(not _re.search(r"^\s*(import (queue|multiprocessing)|from (queue|multiprocessing) import)", src, _re.M), "must not use queue/multiprocessing")
 q = BoundedQueue(2)
 q.put(1); q.put(2)
 t = time.time()

@@ -7,7 +7,8 @@ import statistics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
-ORDER = ["haiku-medium", "sonnet-high", "opus-medium", "opus-high", "opus-xhigh", "routed", "routed-escalate", "delegate-sonnet"]
+ORDER = ["haiku-medium", "haiku-medium+plugin", "sonnet-high", "sonnet-high+plugin", "opus-medium", "opus-high", "opus-xhigh",
+         "routed", "routed-escalate", "delegate-sonnet"]
 
 
 def load(name):
@@ -31,7 +32,7 @@ def pct(a, b):
 
 
 def main():
-    allraw = load("raw.jsonl")
+    allraw = load(os.environ.get("BENCH_RAW", "raw.jsonl"))
     # runs cut short by the account usage limit are measurement failures, not model failures
     limited = [r for r in allraw if "limit" in (r.get("result_head") or "").lower() and r.get("is_error")]
     raw = [r for r in allraw if r not in limited and (not r.get("is_error") or r.get("cost_usd"))]
@@ -131,7 +132,7 @@ def main():
         c = json.load(open(cl, encoding="utf-8"))
         L += ["## 6. Classifieur (60 demandes étiquetées)", "", "```json", json.dumps({k: v for k, v in c.items() if not k.endswith("errors")}, ensure_ascii=False, indent=1), "```", ""]
 
-    with open(os.path.join(RES, "REPORT.md"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(RES, os.environ.get("BENCH_REPORT", "REPORT.md")), "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
     print("\n".join(L))
 

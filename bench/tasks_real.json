@@ -1,0 +1,17 @@
+{
+ "_doc": "Real-repo suite on psf/requests (fetched by bench/fetch_real.sh). Exploration questions graded on the answer: measures the project map / memory / concise-style savers.",
+ "tasks": [
+  {"id": "r01", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["auth.py", "_basic_auth_str"],
+   "prompt": "Quelle fonction construit la valeur de l'en-tête Authorization pour l'authentification Basic ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "r02", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["sessions.py", "resolve_redirects"],
+   "prompt": "Quelle méthode suit les redirections HTTP successives d'une réponse ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "r03", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["utils.py", "get_encoding_from_headers"],
+   "prompt": "Quelle fonction détermine l'encodage du texte à partir des en-têtes HTTP ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "r04", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["should_strip_auth"],
+   "prompt": "Quelle méthode décide s'il faut retirer l'en-tête Authorization lors d'une redirection vers un autre hôte ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "r05", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["utils.py", "super_len"],
+   "prompt": "Quelle fonction calcule la longueur d'un corps de requête quel que soit son type (fichier, chaîne, flux) ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "r06", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["models.py", "MissingSchema"],
+   "prompt": "Quelle exception est levée quand on prépare une URL sans schéma (http/https), et dans quel fichier ? Réponds en une ligne : fichier:Exception."}
+ ]
+}

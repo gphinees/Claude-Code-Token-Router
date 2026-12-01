@@ -34,6 +34,8 @@ CONFIGS = {
     "routed": (None, None, True),            # = tr-claude for a one-request session
     "routed-escalate": (None, None, True),   # same, after the switch to the "escalate" strategy
     "delegate-sonnet": ("sonnet", "high", True),  # regular claude + plugin (delegate mode)
+    "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
+    "sonnet-high+plugin": ("sonnet", "high", True),
 }
 
 
@@ -45,8 +47,12 @@ SAFE_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Agent", "Skill",
               "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"]
 
 
+FIXTURE = os.path.join(HERE, "fixture")
+TASKS_FILE = "tasks.json"
+
+
 def load_tasks():
-    with open(os.path.join(HERE, "tasks.json"), encoding="utf-8") as fh:
+    with open(os.path.join(HERE, TASKS_FILE), encoding="utf-8") as fh:
         return {t["id"]: t for t in json.load(fh)["tasks"]}
 
 
@@ -69,10 +75,12 @@ def run_one(config, task, rep, budget, workroot):
     decision = None
     if model is None:
         policy = cfg.load_policy("/nonexistent")
+        if config == "routed":
+            policy["strategy"] = "quality"  # v1.0 behaviour, kept comparable
         decision = clf.classify(task["prompt"], policy)
         model, effort = decision["model"], decision["effort"]
     work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)
-    shutil.copytree(os.path.join(HERE, "fixture"), work, dirs_exist_ok=True)
+    shutil.copytree(FIXTURE, work, dirs_exist_ok=True)
     subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
     cmd = ["claude", "-p", task["prompt"], "--output-format", "json", "--model", model, "--effort", effort,
            "--permission-mode", "acceptEdits", "--allowedTools", *SAFE_TOOLS,
@@ -114,7 +122,12 @@ def main():
     ap.add_argument("--budget", type=float, default=4.0, help="max $ per run")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=os.path.join(HERE, "results", "raw.jsonl"))
+    ap.add_argument("--suite", default="fixture", help="fixture | real (needs --fixture-dir from fetch_real.sh)")
+    ap.add_argument("--fixture-dir")
     a = ap.parse_args()
+    global FIXTURE, TASKS_FILE
+    if a.suite == "real":
+        FIXTURE, TASKS_FILE = a.fixture_dir, "tasks_real.json"
     tasks = load_tasks()
     ids = list(tasks) if a.tasks == "all" else a.tasks.split(",")
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
