@@ -1,0 +1,36 @@
+delegate-sonnet  t12  sonnet high    PASS  $0.109  24.3s  PASS
+opus-medium      t12  opus   medium  PASS  $0.201  31.7s  PASS
+sonnet-high      t12  sonnet high    PASS  $0.133  37.9s  PASS
+haiku-medium     t12  haiku  medium  PASS  $0.012  40.5s  PASS
+routed           t12  opus   high    PASS  $0.300  47.5s  PASS
+opus-high        t12  opus   high    PASS  $0.321  62.3s  PASS
+sonnet-high      t12  sonnet high    PASS  $0.111  32.0s  PASS
+opus-medium      t12  opus   medium  PASS  $0.267  43.4s  PASS
+routed           t12  opus   high    PASS  $0.219  34.5s  PASS
+delegate-sonnet  t12  sonnet high    PASS  $0.106  23.3s  PASS
+haiku-medium     t12  haiku  medium  PASS  $0.011  32.2s  PASS
+opus-high        t12  opus   high    PASS  $0.305  66.7s  PASS
+sonnet-high      t12  sonnet high    PASS  $0.114  31.3s  PASS
+opus-medium      t12  opus   medium  PASS  $0.255  41.1s  PASS
+routed           t12  opus   high    PASS  $0.278  44.9s  PASS
+delegate-sonnet  t12  sonnet high    PASS  $0.172  42.1s  PASS
+opus-high        t12  opus   high    PASS  $0.363  70.1s  PASS
+haiku-medium     t12  haiku  medium  PASS  $0.013  161.0s  PASS
+TOTAL $3.29 for 18 runs
+routed-escalate  t02  haiku  medium  PASS  $0.003  6.8s  
+routed-escalate  t01  haiku  low     PASS  $0.004  7.8s  PASS
+routed-escalate  t04  haiku  medium  PASS  $0.006  14.8s  PASS
+routed-escalate  t08  sonnet high    PASS  $0.065  8.9s  PASS
+routed-escalate  t07  sonnet high    PASS  $0.080  12.9s  PASS
+routed-escalate  t03  haiku  medium  PASS  $0.012  23.5s  PASS
+routed-escalate  t09  sonnet high    PASS  $0.099  20.2s  PASS
+routed-escalate  t01  haiku  low     PASS  $0.004  7.2s  PASS
+routed-escalate  t02  haiku  medium  PASS  $0.004  6.9s  
+routed-escalate  t05  haiku  medium  PASS  $0.311  62.8s  PASS
+routed-escalate  t12  sonnet high    PASS  $0.173  43.7s  PASS
+routed-escalate  t03  haiku  medium  PASS  $0.010  23.1s  PASS
+routed-escalate  t10  haiku  medium  PASS  $0.016  56.5s  PASS
+routed-escalate  t04  haiku  medium  PASS  $0.009  23.4s  PASS
+routed-escalate  t07  sonnet high    PASS  $0.082  14.7s  PASS
+routed-escalate  t06  haiku  medium  PASS  $0.271  90.4s  PASS
+routed-escalate  t08  sonnet high    PASS  $0.065  8.4s  PASS
