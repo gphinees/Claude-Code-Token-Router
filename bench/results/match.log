@@ -1,0 +1,45 @@
+better-model     t02  opus   high    PASS  $0.112  5.9s  
+better-model     t01  opus   high    PASS  $0.138  11.2s  PASS
+better-model     t03  opus   high    PASS  $0.146  13.4s  PASS
+better-model     t04  opus   high    PASS  $0.157  14.0s  PASS
+better-model     t05  opus   high    PASS  $0.159  16.2s  PASS
+better-model     t08  opus   high    PASS  $0.151  14.6s  PASS
+better-model     t07  opus   high    PASS  $0.143  20.0s  PASS
+better-model     t06  opus   high    PASS  $0.236  34.6s  PASS
+claude-model-router t01  opus   high    PASS  $0.130  10.2s  PASS
+claude-model-router t02  opus   high    PASS  $0.101  5.2s  
+claude-model-router t03  opus   high    PASS  $0.148  14.9s  PASS
+claude-model-router t04  opus   high    PASS  $0.152  14.0s  PASS
+better-model     t10  opus   high    PASS  $0.245  40.1s  PASS
+better-model     t09  opus   high    PASS  $0.269  41.9s  PASS
+better-model     t12  opus   high    PASS  $0.251  40.0s  PASS
+claude-model-router t08  opus   high    PASS  $0.128  12.2s  PASS
+claude-model-router t05  opus   high    PASS  $0.151  15.7s  PASS
+claude-model-router t07  opus   high    PASS  $0.136  16.1s  PASS
+claude-model-router t06  opus   high    PASS  $0.227  33.4s  PASS
+claude-model-router t10  opus   high    PASS  $0.158  19.4s  PASS
+better-model     t02  opus   high    PASS  $0.101  5.7s  
+better-model     t01  opus   high    PASS  $0.129  9.2s  PASS
+better-model     t03  opus   high    PASS  $0.139  12.2s  PASS
+better-model     t04  opus   high    PASS  $0.139  12.4s  PASS
+claude-model-router t09  opus   high    PASS  $0.301  45.5s  PASS
+claude-model-router t12  opus   high    PASS  $0.259  43.3s  PASS
+better-model     t05  opus   high    PASS  $0.151  14.9s  PASS
+better-model     t08  opus   high    PASS  $0.128  11.9s  PASS
+better-model     t07  opus   high    PASS  $0.159  19.5s  PASS
+better-model     t11  opus   high    PASS  $0.638  122.5s  PASS
+better-model     t06  opus   high    PASS  $0.242  37.4s  PASS
+claude-model-router t11  opus   high    PASS  $0.406  86.4s  PASS
+claude-model-router t01  opus   high    PASS  $0.119  8.1s  PASS
+claude-model-router t02  opus   high    PASS  $0.101  5.2s  
+better-model     t10  opus   high    PASS  $0.239  34.4s  PASS
+claude-model-router t03  opus   high    PASS  $0.140  12.1s  PASS
+better-model     t09  opus   high    PASS  $0.274  49.6s  PASS
+claude-model-router t04  opus   high    PASS  $0.141  12.3s  PASS
+claude-model-router t05  opus   high    PASS  $0.154  15.9s  PASS
+claude-model-router t08  opus   high    PASS  $0.142  15.0s  PASS
+claude-model-router t07  opus   high    PASS  $0.143  19.9s  PASS
+claude-model-router t06  opus   high    PASS  $0.241  38.5s  PASS
+claude-model-router t10  opus   high    PASS  $0.239  35.4s  PASS
+claude-model-router t09  opus   high    PASS  $0.281  45.3s  PASS
+better-model     t11  opus   high    PASS  $0.437  92.4s  PASS
