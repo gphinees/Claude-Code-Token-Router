@@ -41,7 +41,8 @@ CONFIGS = {
     "better-model": ("opus", "high", False),
     "claude-model-router": ("opus", "high", False),
     "opus-high+plugin": ("opus", "high", True),
-    "opus-high+plugin-v13": ("opus", "high", True),   # same, with delegate-down (whole cheap tasks leave Opus)        # token-router in regular claude, same main model as competitors
+    "opus-high+plugin-v13": ("opus", "high", True),
+    "opus-high+plugin-v13b": ("opus", "high", True),  # + first-prompt fix (model unknown -> both instructions)   # same, with delegate-down (whole cheap tasks leave Opus)        # token-router in regular claude, same main model as competitors
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
 }

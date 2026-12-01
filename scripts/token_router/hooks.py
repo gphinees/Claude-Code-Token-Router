@@ -159,8 +159,11 @@ def user_prompt(data, policy):
     effort_gap = (not upgrade and rec_rank == cur_rank and er_rec is not None and er_cur is not None and er_rec > er_cur)
     out = None
 
-    if mode == "delegate" and (upgrade or (effort_gap and d["tier"] >= ms.get("delegate_effort_gap_min_tier", 4))):
-        out = " ".join([head, cur, _delegate_text(policy, d, cur_rank is None)])
+    if mode == "delegate" and cur_rank is None:
+        # First prompt of a session: the transcript does not say which model runs yet, but Claude knows.
+        out = " ".join([head, _delegate_unknown_text(policy, d)])
+    elif mode == "delegate" and (upgrade or (effort_gap and d["tier"] >= ms.get("delegate_effort_gap_min_tier", 4))):
+        out = " ".join([head, cur, _delegate_text(policy, d, False)])
     elif upgrade:
         if not recently:
             cmd = "`/model %s` puis `/effort %s`" % (d["model"], d["effort"])
@@ -234,6 +237,18 @@ def _delegate_text(policy, d, unknown_model):
         "%s / effort %s et joindra un document de passation. Ensuite vérifie le résultat et réponds à l'utilisateur. "
         "Ne fais toi-même que les lectures rapides nécessaires au brief."
         % (agent, d["tier"], _label(policy, d["model"]), d["effort"]))
+
+
+def _delegate_unknown_text(policy, d):
+    agent = ("token-router:scout" if d["kind"] == "explore" else
+             "token-router:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
+    return ("Modèle recommandé : %s / %s. Le plugin ne connaît pas encore ton modèle ; toi oui. "
+            "(a) Si tu es un modèle PLUS cher que %s : mode économie, ne fais pas la tâche toi-même, délègue-la "
+            "entièrement via l'outil Agent (subagent_type %s) avec un brief autonome (objectif, fichiers, contraintes, "
+            "critère de fin, lancer les tests s'il y en a) terminé par `tr:t%d`, puis réponds brièvement à partir du "
+            "rapport ; reprends toi-même si le sous-agent échoue. (b) Si tu es MOINS capable : délègue de la même façon "
+            "(le hook choisira le modèle supérieur). (c) Si tu es ce modèle : fais la tâche normalement."
+            % (_label(policy, d["model"]), d["effort"], _label(policy, d["model"]), agent, d["tier"]))
 
 
 # --------------------------------------------------------------------------- PreToolUse(Agent)
