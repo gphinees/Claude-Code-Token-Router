@@ -43,3 +43,7 @@ claude-model-router t06  opus   high    PASS  $0.241  38.5s  PASS
 claude-model-router t10  opus   high    PASS  $0.239  35.4s  PASS
 claude-model-router t09  opus   high    PASS  $0.281  45.3s  PASS
 better-model     t11  opus   high    PASS  $0.437  92.4s  PASS
+claude-model-router t12  opus   high    PASS  $0.234  38.5s  PASS
+claude-model-router t11  opus   high    PASS  $0.342  69.0s  PASS
+better-model     t12  opus   high    PASS  $0.303  163.7s  PASS
+TOTAL $9.66 for 48 runs

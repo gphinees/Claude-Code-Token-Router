@@ -184,7 +184,17 @@ def user_prompt(data, policy):
     elif rec_rank < cur_rank:
         # Current model is stronger than needed: delegation keeps the cache and costs less.
         parts = []
-        if d["tier"] <= ms.get("delegate_hint_max_tier", 1):
+        if mode == "delegate" and ms.get("delegate_down", True):
+            # Head-to-head benchmark: in regular claude the main model is ~100 % of the bill, so cheaper
+            # work must leave the main session to save anything.
+            agent = ("token-router:scout" if d["kind"] == "explore" else
+                     "token-router:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
+            parts.append("Mode économie : ne fais pas cette tâche toi-même. Délègue-la entièrement via l'outil Agent "
+                         "(subagent_type %s) avec un brief autonome (objectif, fichiers, contraintes, critère de fin, "
+                         "lancer les tests s'il y en a) terminé par `tr:t%d` ; le hook l'exécutera sur %s / %s. "
+                         "Ensuite, réponds en une ou deux phrases à partir de son rapport. Si le sous-agent échoue, "
+                         "reprends la tâche toi-même." % (agent, d["tier"], _label(policy, d["model"]), d["effort"]))
+        elif d["tier"] <= ms.get("delegate_hint_max_tier", 1):
             agent = "token-router:verifier" if d["kind"] == "tests" else "token-router:scout"
             parts.append("Tâche légère : si elle demande plusieurs lectures ou recherches, délègue-la à %s (Haiku) "
                          "au lieu de la faire ici." % agent)
