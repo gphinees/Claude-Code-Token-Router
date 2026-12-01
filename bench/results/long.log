@@ -1,3 +1,4 @@
 sonnet-high      L1  sonnet high    PASS  $0.117  31.9s  PASS
 sonnet-high      L2  sonnet high    PASS  $0.143  43.3s  PASS
 opus-high        L1  opus   high    PASS  $0.282  47.2s  PASS
+sonnet-high      L3  sonnet high    PASS  $0.175  53.4s  PASS
