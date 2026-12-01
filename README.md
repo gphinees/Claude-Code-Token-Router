@@ -67,14 +67,20 @@ How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each r
 
 ## Token savers (v1.1)
 
-Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, details in `bench/results/REPORT.md`):
+Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, 3 repetitions; details in `bench/results/REPORT.md`). All configurations pass 100 % of the tasks, so cost is the only difference:
 
-| Configuration | Success | Average cost / task |
-|---|---|---|
-| Opus 5.5 / high, fixed | 97 % | 0.173 $ |
-| v1.0 routing ("quality first") | 97 % | 0.142 $ |
-| **v1.1 routing ("start low, escalate on failure")**, 1 pass | 92 % (11/12) | **0.083 $ (−52 % vs Opus high)** |
-| Haiku 5.5, fixed | 94 % | 0.008 $ |
+| Configuration | Success | Average cost / task | vs Opus high |
+|---|---|---|---|
+| Opus 5.5 / high, fixed | 100 % | 0.185 $ | — |
+| Opus 5.5 / medium, fixed | 100 % | 0.161 $ | −13 % |
+| v1.0 routing ("quality first") | 100 % | 0.147 $ | −21 % |
+| Sonnet 5.5 / high, fixed | 100 % | 0.096 $ | −48 % |
+| **v1.1 routing ("start low, escalate on failure")** | 100 % | **0.085 $** | **−54 %** |
+| Haiku 5.5, fixed | 100 % | 0.008 $ | −96 % |
+
+5-request conversation with `tr-claude` v1.1: **0.195 $** vs 0.401 $ for Opus high (−51 %) and 0.221 $ for Sonnet high, 6/6 successful.
+
+Honest takeaways: the savings are in **dollars, not tokens** (Haiku reads more, but at 1/40 of Opus's price); on these well-scoped tasks Haiku alone is enough, and v1.1 keeps a safety margin (risky tasks start on Sonnet). On a real repo of 37 files (psf/requests), the project map and the concise style **cost more than they saved** (+16 % on Sonnet): the map is therefore built only from 300 source files, and the concise style is off by default.
 
 - **`escalate` strategy (default)**: start low (Haiku / Sonnet), escalate one notch only on a *verified* failure: tests failing (`PostToolUse` hook) or user feedback. `tr-claude` escalates and retries automatically (2 times max). Risky tasks start at Sonnet high, critical ones at Opus high. `"strategy": "quality"` restores the old behaviour.
 - **Project map** (`.token-router/map.md`): files + functions + line numbers, regenerated automatically when stale, so the model opens the right file without exploring.
@@ -83,7 +89,7 @@ Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, de
 - **Test output compaction** (`savers.compact_output`, off by default because the rewritten command no longer matches `Bash(...)` permission rules): only failures + summary.
 - **`/token-router:audit`**: overly long or stale CLAUDE.md, MCP servers to disable.
 
-Not yet measured: the map, memory and concise style (the benchmark's tiny project doesn't show them). To measure on your project: `python3 bench/run.py --configs routed-escalate,opus-high --tasks all --reps 3`.
+Not yet measured on a large repo (≥ 300 files), where the map should pay off. To measure on your project: `python3 bench/run.py --configs routed-escalate,opus-high --tasks all --reps 3`.
 
 ## Routing ladder
 

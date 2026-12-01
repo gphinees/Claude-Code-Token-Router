@@ -34,3 +34,85 @@ routed-escalate  t04  haiku  medium  PASS  $0.009  23.4s  PASS
 routed-escalate  t07  sonnet high    PASS  $0.082  14.7s  PASS
 routed-escalate  t06  haiku  medium  PASS  $0.271  90.4s  PASS
 routed-escalate  t08  sonnet high    PASS  $0.065  8.4s  PASS
+routed-escalate  t09  sonnet high    PASS  $0.103  21.3s  PASS
+routed-escalate  t05  haiku  medium  PASS  $0.110  44.5s  PASS
+routed-escalate  t11  haiku  medium  PASS  $0.312  96.3s  PASS
+routed-escalate  t06  haiku  medium  PASS  $0.017  57.8s  PASS
+routed-escalate  t12  sonnet high    PASS  $0.110  27.3s  PASS
+routed-escalate  t11  haiku  medium  PASS  $0.018  73.5s  PASS
+routed-escalate  t10  haiku  medium  PASS  $0.245  100.2s  PASS
+TOTAL $2.13 for 24 runs
+haiku-medium     r03  haiku  medium  PASS  $0.003  5.3s  
+haiku-medium     r06  haiku  medium  PASS  $0.004  5.5s  
+haiku-medium     r01  haiku  medium  PASS  $0.003  5.7s  
+haiku-medium     r02  haiku  medium  PASS  $0.003  6.1s  
+haiku-medium     r04  haiku  medium  PASS  $0.004  7.1s  
+haiku-medium     r05  haiku  medium  PASS  $0.004  7.4s  
+haiku-medium+plugin r03  haiku  medium  PASS  $0.003  6.3s  
+haiku-medium+plugin r01  haiku  medium  PASS  $0.004  7.1s  
+haiku-medium+plugin r02  haiku  medium  PASS  $0.004  6.8s  
+haiku-medium+plugin r04  haiku  medium  PASS  $0.004  7.5s  
+haiku-medium+plugin r06  haiku  medium  PASS  $0.005  6.9s  
+haiku-medium+plugin r05  haiku  medium  PASS  $0.004  7.6s  
+sonnet-high      r01  sonnet high    PASS  $0.051  5.1s  
+sonnet-high      r03  sonnet high    PASS  $0.047  4.7s  
+sonnet-high      r02  sonnet high    PASS  $0.054  6.1s  
+sonnet-high      r04  sonnet high    PASS  $0.048  5.2s  
+sonnet-high      r05  sonnet high    PASS  $0.046  5.2s  
+sonnet-high      r06  sonnet high    PASS  $0.048  5.1s  
+sonnet-high+plugin r01  sonnet high    PASS  $0.063  5.7s  
+sonnet-high+plugin r02  sonnet high    PASS  $0.058  6.2s  
+sonnet-high+plugin r03  sonnet high    PASS  $0.056  5.1s  
+sonnet-high+plugin r05  sonnet high    PASS  $0.056  5.1s  
+sonnet-high+plugin r04  sonnet high    PASS  $0.058  6.4s  
+sonnet-high+plugin r06  sonnet high    PASS  $0.056  5.9s  
+haiku-medium     r03  haiku  medium  PASS  $0.003  4.7s  
+haiku-medium     r01  haiku  medium  PASS  $0.004  5.7s  
+haiku-medium     r02  haiku  medium  PASS  $0.003  5.2s  
+haiku-medium     r04  haiku  medium  PASS  $0.003  6.1s  
+haiku-medium     r06  haiku  medium  PASS  $0.003  5.8s  
+haiku-medium     r05  haiku  medium  PASS  $0.004  6.8s  
+haiku-medium+plugin r03  haiku  medium  PASS  $0.003  6.2s  
+haiku-medium+plugin r01  haiku  medium  PASS  $0.004  6.9s  
+haiku-medium+plugin r02  haiku  medium  PASS  $0.004  6.8s  
+haiku-medium+plugin r05  haiku  medium  PASS  $0.004  7.1s  
+haiku-medium+plugin r06  haiku  medium  PASS  $0.004  7.3s  
+sonnet-high      r03  sonnet high    PASS  $0.048  5.0s  
+sonnet-high      r02  sonnet high    PASS  $0.045  5.7s  
+sonnet-high      r01  sonnet high    PASS  $0.060  8.9s  
+sonnet-high      r05  sonnet high    PASS  $0.044  4.6s  
+haiku-medium+plugin r04  haiku  medium  PASS  $0.102  13.6s  
+sonnet-high      r04  sonnet high    PASS  $0.059  7.8s  
+sonnet-high      r06  sonnet high    PASS  $0.046  6.3s  
+sonnet-high+plugin r01  sonnet high    PASS  $0.061  6.2s  
+sonnet-high+plugin r02  sonnet high    PASS  $0.058  6.4s  
+sonnet-high+plugin r04  sonnet high    PASS  $0.056  6.5s  
+sonnet-high+plugin r03  sonnet high    PASS  $0.060  7.3s  
+sonnet-high+plugin r05  sonnet high    PASS  $0.053  4.8s  
+sonnet-high+plugin r06  sonnet high    PASS  $0.055  5.8s  
+haiku-medium     r01  haiku  medium  PASS  $0.004  6.0s  
+haiku-medium     r03  haiku  medium  PASS  $0.003  4.8s  
+haiku-medium     r02  haiku  medium  PASS  $0.004  5.9s  
+haiku-medium     r04  haiku  medium  PASS  $0.004  6.0s  
+haiku-medium     r05  haiku  medium  PASS  $0.004  7.3s  
+haiku-medium     r06  haiku  medium  PASS  $0.003  6.4s  
+haiku-medium+plugin r01  haiku  medium  PASS  $0.004  6.8s  
+haiku-medium+plugin r03  haiku  medium  PASS  $0.003  6.5s  
+haiku-medium+plugin r02  haiku  medium  PASS  $0.005  7.7s  
+haiku-medium+plugin r05  haiku  medium  PASS  $0.004  6.7s  
+haiku-medium+plugin r06  haiku  medium  PASS  $0.004  7.7s  
+sonnet-high      r02  sonnet high    PASS  $0.044  5.1s  
+sonnet-high      r01  sonnet high    PASS  $0.058  8.2s  
+sonnet-high      r03  sonnet high    PASS  $0.044  4.9s  
+sonnet-high      r04  sonnet high    PASS  $0.059  6.3s  
+sonnet-high      r05  sonnet high    PASS  $0.044  5.5s  
+haiku-medium+plugin r04  haiku  medium  PASS  $0.057  15.5s  
+sonnet-high      r06  sonnet high    PASS  $0.046  6.2s  
+sonnet-high+plugin r02  sonnet high    PASS  $0.055  5.7s  
+sonnet-high+plugin r01  sonnet high    PASS  $0.066  6.8s  
+sonnet-high+plugin r03  sonnet high    PASS  $0.058  5.4s  
+sonnet-high+plugin r05  sonnet high    PASS  $0.054  5.3s  
+sonnet-high+plugin r04  sonnet high    PASS  $0.055  6.4s  
+sonnet-high+plugin r06  sonnet high    PASS  $0.057  6.7s  
+TOTAL $2.21 for 72 runs
+CAMPAIGN_DONE

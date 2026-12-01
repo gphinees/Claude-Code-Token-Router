@@ -307,10 +307,11 @@
     "max_transcript_bytes": 4000000
   },
   "savers": {
-    "_doc": "Local token savers (0 model tokens): project_map (index file instead of exploration), memory (decisions kept across sessions), terse (concise answers, 'caveman'-style), compact_output (test logs reduced to failures + summary). compact_output is off by default: the rewritten command no longer matches Bash(...) allow rules, which can cause permission prompts.",
+    "_doc": "Local token savers (0 model tokens): project_map (index file instead of exploration), memory (decisions kept across sessions), terse (concise answers, 'caveman'-style), compact_output (test logs reduced to failures + summary). compact_output is off by default: the rewritten command no longer matches Bash(...) allow rules, which can cause permission prompts. Measured on psf/requests (37 files): map+concise injections cost more than they saved (+16 % Sonnet, +300 % Haiku), so the map is only built for repos with >= map_min_files source files and the concise rule is off by default.",
     "project_map": true,
     "memory": true,
-    "terse": true,
-    "compact_output": false
+    "terse": false,
+    "compact_output": false,
+    "map_min_files": 300
   }
 }

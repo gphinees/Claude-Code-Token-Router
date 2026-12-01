@@ -86,7 +86,8 @@ def session_start(data, policy):
         "changé que par l'utilisateur (/model, /effort) : suis les recommandations [token-router] quand elles apparaissent.",
     ]
     sv = policy.get("savers", {})
-    if sv.get("project_map", True):
+    big = sv.get("project_map", True) and sum(1 for _ in savers._sources(cfg.project_dir(cwd), limit=sv.get("map_min_files", 300))) >= sv.get("map_min_files", 300)
+    if big:
         try:
             if savers.map_is_stale(cwd):
                 savers.build_map(cwd)
@@ -98,7 +99,7 @@ def session_start(data, policy):
         mem = savers.memory_tail(cwd)
         if mem:
             lines.append("Mémoire du projet (décisions des sessions précédentes, complète dans .token-router/memory.md) :\n" + mem)
-    if sv.get("terse", True):
+    if sv.get("terse", False):
         lines.append("Style économe : réponses courtes et directes, pas de préambule ni de récapitulatif de ce que tu viens de faire, "
                      "pas de reformulation de la demande ; code et faits d'abord. Développe seulement si l'utilisateur le demande.")
     if data.get("source") in ("resume", "compact"):
