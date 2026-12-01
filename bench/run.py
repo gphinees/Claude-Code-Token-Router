@@ -37,6 +37,10 @@ CONFIGS = {
     "escalate-v12": (None, None, True),       # escalate + sub-agents capped at the session model
     "aggressive-v12": (None, None, True),     # aggressive start + sub-agent cap   # same, after the switch to the "escalate" strategy
     "delegate-sonnet": ("sonnet", "high", True),  # regular claude + plugin (delegate mode)
+    # Competitors (main session on Opus high, as their authors assume): set up per work dir, see SETUP
+    "better-model": ("opus", "high", False),
+    "claude-model-router": ("opus", "high", False),
+    "opus-high+plugin": ("opus", "high", True),        # token-router in regular claude, same main model as competitors
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
 }
@@ -52,6 +56,25 @@ SAFE_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Agent", "Skill",
 
 FIXTURE = os.path.join(HERE, "fixture")
 TASKS_FILE = "tasks.json"
+
+
+COMPETITORS = os.environ.get("BENCH_COMPETITORS_DIR", "")
+
+
+def _setup_better_model(work):
+    subprocess.run(["node", os.path.join(COMPETITORS, "bm", "package", "bin", "better-model.js"), "init"],
+                   cwd=work, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+
+
+def _setup_cmr(work):
+    # claude-model-router injects this routing block into ~/.claude/CLAUDE.md; applied at project level here
+    with open(os.path.join(COMPETITORS, "cmr_snippet.md"), encoding="utf-8") as fh:
+        snippet = fh.read()
+    with open(os.path.join(work, "CLAUDE.md"), "a", encoding="utf-8") as fh:
+        fh.write(snippet + "\n")
+
+
+SETUP = {"better-model": _setup_better_model, "claude-model-router": _setup_cmr}
 
 
 def load_tasks():
@@ -86,6 +109,8 @@ def run_one(config, task, rep, budget, workroot):
         model, effort = decision["model"], decision["effort"]
     work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)
     shutil.copytree(FIXTURE, work, dirs_exist_ok=True)
+    if config in SETUP:
+        SETUP[config](work)
     subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
     cmd = ["claude", "-p", task["prompt"], "--output-format", "json", "--model", model, "--effort", effort,
            "--permission-mode", "acceptEdits", "--allowedTools", *SAFE_TOOLS,
