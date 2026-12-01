@@ -1,0 +1,25 @@
+opus-high+plugin-v13b t01  opus   high    PASS  $0.130  16.1s  PASS
+opus-high+plugin-v13b t02  opus   high    PASS  $0.130  16.7s  
+opus-high+plugin-v13b t04  opus   high    PASS  $0.182  29.2s  PASS
+opus-high+plugin-v13b t03  opus   high    PASS  $0.218  30.6s  PASS
+opus-high+plugin-v13b t05  opus   high    PASS  $0.166  36.4s  PASS
+opus-high+plugin-v13b t06  opus   high    PASS  $0.238  48.6s  PASS
+opus-high+plugin-v13b t08  opus   high    PASS  $0.286  34.4s  PASS
+opus-high+plugin-v13b t01  opus   high    PASS  $0.132  19.1s  PASS
+opus-high+plugin-v13b t07  opus   high    PASS  $0.333  58.7s  PASS
+opus-high+plugin-v13b t02  opus   high    PASS  $0.113  7.4s  
+opus-high+plugin-v13b t12  opus   high    PASS  $0.361  57.2s  PASS
+opus-high+plugin-v13b t03  opus   high    PASS  $0.197  31.5s  PASS
+opus-high+plugin-v13b t09  opus   high    PASS  $0.350  80.8s  PASS
+opus-high+plugin-v13b t04  opus   high    PASS  $0.202  34.7s  PASS
+opus-high+plugin-v13b t10  opus   high    PASS  $0.189  82.4s  PASS
+opus-high+plugin-v13b t05  opus   high    PASS  $0.187  38.5s  PASS
+opus-high+plugin-v13b t06  opus   high    PASS  $0.258  53.3s  PASS
+opus-high+plugin-v13b t08  opus   high    PASS  $0.278  47.7s  PASS
+opus-high+plugin-v13b t07  opus   high    PASS  $0.274  64.1s  PASS
+opus-high+plugin-v13b t09  opus   high    PASS  $0.314  65.3s  PASS
+opus-high+plugin-v13b t11  opus   high    PASS  $0.298  142.8s  PASS
+opus-high+plugin-v13b t10  opus   high    PASS  $0.187  73.8s  PASS
+opus-high+plugin-v13b t12  opus   high    PASS  $0.440  96.6s  PASS
+opus-high+plugin-v13b t11  opus   high    PASS  $0.327  188.0s  PASS
+TOTAL $5.79 for 24 runs

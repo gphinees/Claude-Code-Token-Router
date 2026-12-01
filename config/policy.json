@@ -286,7 +286,9 @@
       "min_rank_gap": 2,
       "max_context_tokens": 60000
     },
-    "repeat_after_prompts": 4
+    "repeat_after_prompts": 4,
+    "delegate_down": false,
+    "_delegate_down_doc": "Measured: delegating whole cheap tasks from an Opus session cost MORE (0.241 vs 0.185 $/task, Opus still 74 % of the bill: session start + brief + reading the report). Off by default; real savings need a cheaper main model (tr-claude, or start claude on Sonnet)."
   },
   "limits": {
     "_doc": "max_model caps the tier (e.g. 'opus' if Fable is unavailable or too expensive). min_tier is a quality floor.",

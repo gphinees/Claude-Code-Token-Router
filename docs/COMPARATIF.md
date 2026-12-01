@@ -44,6 +44,26 @@ Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lec
 
 **Réserve importante** : nos chiffres viennent de notre propre banc, comme ceux des concurrents viennent du leur. Pour affirmer que token-router fait mieux, il faut un **match direct** : installer better-model et claude-model-router et les faire passer sur le même banc.
 
+## 2 ter. Match direct mesuré (même banc, 12 tâches × 2, tests cachés)
+
+Session principale sur Opus 5.5 / high, comme le supposent better-model et claude-model-router :
+
+| Configuration | Réussite | Coût / tâche | vs Opus seul |
+|---|---|---|---|
+| Opus high, sans plugin | 100 % | 0,185 $ | — |
+| claude-model-router (bloc de routage) | 100 % | 0,190 $ | +3 % |
+| better-model (`init` : agents + bloc CLAUDE.md) | 100 % | 0,212 $ | +15 % |
+| token-router dans `claude` classique | 100 % | 0,226 $ | +22 % |
+| token-router + délégation vers le bas (expérimental) | 100 % | 0,241 $ | +30 % (Opus = 74 % du coût malgré 23/24 délégations) |
+| **token-router via `tr-claude`, profil `balanced`** | 100 % | **0,049 $** | **−74 %** |
+| **token-router via `tr-claude`, profil `economy`** | 100 % | **0,019 $** | **−90 %** |
+
+À retenir :
+- **Quand la session principale reste sur Opus, aucun des trois plugins n'économise quoi que ce soit** sur ces tâches. Les écarts de +3 à +22 % viennent du contexte ajouté et du bruit de mesure. Ces plugins n'agissent que sur les sous-agents, or la session principale représente ici ~100 % de la facture.
+- **Seul le changement du modèle principal économise vraiment**, et token-router est le seul à le faire automatiquement (`tr-claude`).
+- Déléguer depuis Opus vers des sous-agents moins chers ne paie pas sur des tâches courtes : le coût fixe d'Opus (ouverture de session, brief, relecture) annule le gain. Cette option est donc désactivée par défaut.
+- Si vous utilisez `claude` classique, lancez la session sur Sonnet (`claude --model sonnet`) et laissez le plugin monter en gamme quand c'est nécessaire. Mesuré : 0,137 à 0,146 $ / tâche, soit −21 à −26 %.
+
 ## 3. Où se situe token-router
 
 - **Sur le coût, c'est le levier le plus fort mesuré** : −74 à −90 %, contre −4 à −18 % de coût réel pour les outils qui compressent le contexte ou la sortie. C'est aussi le seul des outils comparés à avoir été vérifié ici par des **tests cachés de qualité**.

@@ -159,7 +159,7 @@ def user_prompt(data, policy):
     effort_gap = (not upgrade and rec_rank == cur_rank and er_rec is not None and er_cur is not None and er_rec > er_cur)
     out = None
 
-    if mode == "delegate" and cur_rank is None:
+    if mode == "delegate" and cur_rank is None and ms.get("delegate_down", False):
         # First prompt of a session: the transcript does not say which model runs yet, but Claude knows.
         out = " ".join([head, _delegate_unknown_text(policy, d)])
     elif mode == "delegate" and (upgrade or (effort_gap and d["tier"] >= ms.get("delegate_effort_gap_min_tier", 4))):
@@ -187,7 +187,7 @@ def user_prompt(data, policy):
     elif rec_rank < cur_rank:
         # Current model is stronger than needed: delegation keeps the cache and costs less.
         parts = []
-        if mode == "delegate" and ms.get("delegate_down", True):
+        if mode == "delegate" and ms.get("delegate_down", False):
             # Head-to-head benchmark: in regular claude the main model is ~100 % of the bill, so cheaper
             # work must leave the main session to save anything.
             agent = ("token-router:scout" if d["kind"] == "explore" else
