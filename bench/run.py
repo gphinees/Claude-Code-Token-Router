@@ -45,6 +45,7 @@ CONFIGS = {
     "opus-high+plugin-v13b": ("opus", "high", True),  # + first-prompt fix (model unknown -> both instructions)   # same, with delegate-down (whole cheap tasks leave Opus)        # token-router in regular claude, same main model as competitors
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
+    "sonnet-high+plugin-v14": ("sonnet", "high", True),  # after the cap/delegation conflict fix
 }
 
 

@@ -64,6 +64,25 @@ Session principale sur Opus 5.5 / high, comme le supposent better-model et claud
 - Déléguer depuis Opus vers des sous-agents moins chers ne paie pas sur des tâches courtes : le coût fixe d'Opus (ouverture de session, brief, relecture) annule le gain. Cette option est donc désactivée par défaut.
 - Si vous utilisez `claude` classique, lancez la session sur Sonnet (`claude --model sonnet`) et laissez le plugin monter en gamme quand c'est nécessaire. Mesuré : 0,137 à 0,146 $ / tâche, soit −21 à −26 %.
 
+## 2 quater. Tâches longues et ambiguës, et `claude` classique sur Sonnet
+
+Tâches L1 à L3 : codes promo, réservations de stock thread-safe, chasse aux bugs décrite vaguement. Multi-fichiers, 2 essais chacune.
+
+| Configuration | Réussite | Coût / tâche |
+|---|---|---|
+| Haiku 5.5 seul | 6/6 | **0,014 $** |
+| Sonnet 5.5 high seul | 6/6 | 0,140 $ |
+| tr-claude `economy` (un seul message, sans montée) | 5/6 | 0,156 $ |
+| tr-claude `balanced` (un seul message, sans montée) | 5/6 | 0,203 $ |
+| Opus 5.5 high seul | 5/6 | 0,388 $ |
+
+`claude` classique lancé sur Sonnet, avec le plugin v1.4 : 0,119 $ (tâches courtes) et 0,262 $ (longues), contre 0,091 $ et 0,140 $ pour Sonnet sans plugin, **à qualité égale**.
+
+À retenir :
+- **Même sur des tâches longues et floues, le modèle le plus cher n'a pas fait mieux** : Opus a raté une fois la chasse aux bugs, Haiku jamais. Les modèles 5.5 « bas de gamme » suffisent pour ce type de travail.
+- **Dans `claude` classique, déléguer vers un modèle supérieur coûte plus cher sans gain de qualité mesurable** sur ce banc. La valeur de token-router passe par `tr-claude`, qui change le modèle lui-même sans dupliquer le travail.
+- Limite : un banc où même Haiku réussit tout ne peut pas montrer de gain de qualité. Il faudrait des tâches où les modèles bas de gamme échouent vraiment pour mesurer la valeur de la montée en gamme.
+
 ## 3. Où se situe token-router
 
 - **Sur le coût, c'est le levier le plus fort mesuré** : −74 à −90 %, contre −4 à −18 % de coût réel pour les outils qui compressent le contexte ou la sortie. C'est aussi le seul des outils comparés à avoir été vérifié ici par des **tests cachés de qualité**.

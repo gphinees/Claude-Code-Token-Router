@@ -61,7 +61,7 @@ tr-claude --allow-all     # never asks (isolated environments only)
 tr-claude -- --resume <session-id>   # anything after -- goes to claude
 ```
 
-In the session: `/status`, `/pin opus high` (pins, disables routing), `/auto` (re-enables), `/quit`. Other `/…` commands are passed to Claude. After a plugin update, run `/token-router:autopilot` again (the plugin's install path changes).
+In the session: `/status`, `/cost` (real cost vs the same work at Opus price), `/pin opus high` (pins, disables routing), `/auto` (re-enables), `/quit`. Other `/…` commands are passed to Claude. After a plugin update, run `/token-router:autopilot` again (the plugin's install path changes).
 
 How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each request, classifies it, then sends the `set_model` and `apply_flag_settings` (`effortLevel`) control requests, the mechanism the Agent SDK uses. Upgrades are immediate; downgrades wait for 2 consecutive light requests and a context under 90k tokens (a switch rewrites the prompt cache).
 
@@ -127,6 +127,7 @@ Nothing to do: the plugin works on its own. Useful commands:
 | `/token-router:handoff` | writes a handoff document now |
 | `/token-router:setup-profile` | creates or updates the project profile |
 | `/token-router:autopilot` | installs the `tr-claude` autopilot |
+| `python3 scripts/tr.py report` | cumulative real savings of `tr-claude` sessions in the project |
 
 Overrides you can write in any prompt: `tr:off` (no routing), `tr:opus` / `tr:sonnet` / `tr:haiku` / `tr:fable`, `tr:effort=high`, `tr:t4`.
 

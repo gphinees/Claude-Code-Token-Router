@@ -281,7 +281,8 @@ def pre_agent(data, policy):
     if policy.get("strategy", "escalate") == "escalate":
         main_alias = cfg.alias_for(policy, _current_main(policy, data, state)[0])
         lt = state.get("last_test") or {}
-        if main_alias and not lt.get("failed"):
+        router_requested = any("tr:t" in r for r in d.get("reasons", []))  # delegation asked by the router itself
+        if main_alias and not lt.get("failed") and not router_requested:
             cap = cfg.max_tier_for_model(policy, main_alias)
             if tier_id > cap:
                 capped_note = "plafonné au modèle de la session (%s) : pas de montée sans échec vérifié" % main_alias

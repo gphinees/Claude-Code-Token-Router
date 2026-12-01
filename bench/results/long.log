@@ -2,3 +2,61 @@ sonnet-high      L1  sonnet high    PASS  $0.117  31.9s  PASS
 sonnet-high      L2  sonnet high    PASS  $0.143  43.3s  PASS
 opus-high        L1  opus   high    PASS  $0.282  47.2s  PASS
 sonnet-high      L3  sonnet high    PASS  $0.175  53.4s  PASS
+haiku-medium     L2  haiku  medium  PASS  $0.007  25.4s  PASS
+haiku-medium     L1  haiku  medium  PASS  $0.010  36.9s  PASS
+opus-high        L2  opus   high    PASS  $0.409  74.5s  PASS
+opus-high        L3  opus   high    FAIL  $0.488  83.3s  shopkit.tax.UnknownCountryError: no VAT rate defined for cou
+escalate-v12     L1  haiku  medium  PASS  $0.015  44.6s  PASS
+haiku-medium     L3  haiku  medium  PASS  $0.020  66.7s  PASS
+aggressive-v12   L1  haiku  medium  PASS  $0.019  72.2s  PASS
+escalate-v12     L2  opus   high    PASS  $0.405  78.7s  PASS
+opus-high        L1  opus   high    PASS  $0.252  47.1s  PASS
+sonnet-high      L1  sonnet high    PASS  $0.107  32.5s  PASS
+aggressive-v12   L2  sonnet high    PASS  $0.419  122.2s  PASS
+aggressive-v12   L3  haiku  medium  FAIL  $0.031  110.5s  ValueError: unknown VAT country: 'fr'
+opus-high        L3  opus   high    PASS  $0.426  74.9s  PASS
+escalate-v12     L3  haiku  medium  FAIL  $0.041  156.5s  ValueError: unknown VAT country: 'fr'
+sonnet-high      L2  sonnet high    PASS  $0.134  43.1s  PASS
+opus-high        L2  opus   high    PASS  $0.470  98.0s  PASS
+haiku-medium     L1  haiku  medium  PASS  $0.012  42.7s  PASS
+haiku-medium     L2  haiku  medium  PASS  $0.009  31.3s  PASS
+sonnet-high      L3  sonnet high    PASS  $0.165  48.6s  PASS
+haiku-medium     L3  haiku  medium  PASS  $0.024  73.7s  PASS
+escalate-v12     L1  haiku  medium  PASS  $0.019  71.1s  PASS
+aggressive-v12   L1  haiku  medium  PASS  $0.022  63.8s  PASS
+escalate-v12     L2  opus   high    PASS  $0.702  116.5s  PASS
+aggressive-v12   L3  haiku  medium  PASS  $0.020  69.1s  PASS
+escalate-v12     L3  haiku  medium  PASS  $0.036  144.3s  PASS
+aggressive-v12   L2  sonnet high    PASS  $0.428  144.3s  PASS
+TOTAL $5.41 for 30 runs
+sonnet-high+plugin t02  sonnet high    PASS  $0.057  6.8s  
+sonnet-high+plugin t05  sonnet high    PASS  $0.081  18.3s  PASS
+sonnet-high+plugin t04  sonnet high    PASS  $0.093  23.6s  PASS
+sonnet-high+plugin t03  sonnet high    PASS  $0.095  25.7s  PASS
+sonnet-high+plugin t01  sonnet high    PASS  $0.097  26.1s  PASS
+sonnet-high+plugin t07  sonnet high    PASS  $0.099  26.5s  PASS
+sonnet-high+plugin t08  sonnet high    PASS  $0.084  15.9s  PASS
+sonnet-high+plugin t06  sonnet high    PASS  $0.130  59.8s  PASS
+sonnet-high+plugin L1  sonnet high    PASS  $0.127  33.9s  PASS
+sonnet-high+plugin t10  sonnet high    PASS  $0.141  43.3s  PASS
+sonnet-high+plugin t01  sonnet high    PASS  $0.086  20.9s  PASS
+sonnet-high+plugin t02  sonnet high    PASS  $0.057  8.4s  
+sonnet-high+plugin t12  sonnet high    PASS  $0.267  80.8s  PASS
+sonnet-high+plugin t11  sonnet high    PASS  $0.277  93.6s  PASS
+sonnet-high+plugin L3  sonnet high    PASS  $0.188  51.4s  PASS
+sonnet-high+plugin t03  sonnet high    PASS  $0.092  22.5s  PASS
+sonnet-high+plugin t09  sonnet high    PASS  $0.344  101.3s  PASS
+sonnet-high+plugin t05  sonnet high    PASS  $0.092  19.4s  PASS
+sonnet-high+plugin t04  sonnet high    PASS  $0.096  29.9s  PASS
+sonnet-high+plugin t07  sonnet high    PASS  $0.088  23.6s  PASS
+sonnet-high+plugin t06  sonnet high    PASS  $0.109  25.8s  PASS
+sonnet-high+plugin t08  sonnet high    PASS  $0.161  39.4s  PASS
+sonnet-high+plugin t10  sonnet high    PASS  $0.094  23.4s  PASS
+sonnet-high+plugin t09  sonnet high    PASS  $0.131  38.0s  PASS
+sonnet-high+plugin L2  sonnet high    PASS  $0.392  125.9s  PASS
+sonnet-high+plugin L1  sonnet high    PASS  $0.148  58.5s  PASS
+sonnet-high+plugin L3  sonnet high    PASS  $0.196  51.8s  PASS
+sonnet-high+plugin t12  sonnet high    PASS  $0.316  104.3s  PASS
+sonnet-high+plugin t11  sonnet high    PASS  $0.387  131.3s  PASS
+sonnet-high+plugin L2  sonnet high    PASS  $0.448  149.9s  PASS
+TOTAL $4.97 for 30 runs
