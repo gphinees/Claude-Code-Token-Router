@@ -91,8 +91,9 @@ def session_start(data, policy):
         try:
             if savers.map_is_stale(cwd):
                 savers.build_map(cwd)
-            lines.append("Carte du projet (fichiers + fonctions + lignes) : .token-router/map.md — lis-la avant d'explorer le code, "
-                         "puis ouvre directement les bons fichiers/lignes.")
+            lines.append("Carte du projet (une ligne par fichier : fonctions, classes, numéros de ligne) : .token-router/map.md. "
+                         "Pour localiser du code, cherche d'abord dedans avec Grep (mots-clés du sujet) au lieu d'explorer le dépôt ; "
+                         "ne la lis pas en entier. Ouvre ensuite directement le fichier à la bonne ligne.")
         except OSError:
             pass
     if sv.get("memory", True):

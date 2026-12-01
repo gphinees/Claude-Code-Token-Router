@@ -122,12 +122,12 @@ def main():
     ap.add_argument("--budget", type=float, default=4.0, help="max $ per run")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=os.path.join(HERE, "results", "raw.jsonl"))
-    ap.add_argument("--suite", default="fixture", help="fixture | real (needs --fixture-dir from fetch_real.sh)")
+    ap.add_argument("--suite", default="fixture", help="fixture | real | django (non-fixture suites need --fixture-dir)")
     ap.add_argument("--fixture-dir")
     a = ap.parse_args()
     global FIXTURE, TASKS_FILE
-    if a.suite == "real":
-        FIXTURE, TASKS_FILE = a.fixture_dir, "tasks_real.json"
+    if a.suite != "fixture":
+        FIXTURE, TASKS_FILE = a.fixture_dir, "tasks_%s.json" % a.suite
     tasks = load_tasks()
     ids = list(tasks) if a.tasks == "all" else a.tasks.split(",")
     os.makedirs(os.path.dirname(a.out), exist_ok=True)

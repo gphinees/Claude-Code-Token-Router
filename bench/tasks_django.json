@@ -1,0 +1,17 @@
+{
+ "_doc": "Large-repo suite on django/django (2 943 .py files, fetched with git clone --depth 1). Questions avoid naming the target symbol: measures exploration cost with/without the project map.",
+ "tasks": [
+  {"id": "d01", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["csrf.py", "_mask_cipher_secret"],
+   "prompt": "Quelle fonction masque le secret CSRF avant de l'envoyer au client (protection BREACH) ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "d02", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["http.py", "url_has_allowed_host_and_scheme"],
+   "prompt": "Quelle fonction vérifie qu'une URL de redirection est sûre (hôte autorisé et schéma) ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "d03", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["hashers.py", "make_password"],
+   "prompt": "Quelle fonction de haut niveau transforme un mot de passe en clair en chaîne hachée stockable en base ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "d04", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["crypto.py", "get_random_string"],
+   "prompt": "Quelle fonction utilitaire génère une chaîne aléatoire sûre d'une longueur donnée à partir d'un alphabet ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "d05", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["signing.py", "get_cookie_signer"],
+   "prompt": "Quelle fonction renvoie l'objet qui signe les cookies (signed cookies) ? Réponds uniquement sous la forme chemin:fonction."},
+  {"id": "d06", "needed_tier": 1, "kind": "explore", "grader": "output", "expect": ["http.py", "escape_leading_slashes"],
+   "prompt": "Quelle fonction neutralise les doubles barres obliques en début de chemin d'URL pour éviter une redirection vers un autre domaine ? Réponds uniquement sous la forme chemin:fonction."}
+ ]
+}

@@ -166,6 +166,8 @@ class Driver:
 
     def route(self, prompt):
         d = clf.classify(prompt, self.policy, previous_tier=self.last_tier)
+        if not d.get("neutral") and not d.get("off"):
+            self.last_kind = d.get("kind")
         if self.pinned or d.get("off"):
             return
         p = ap.plan(self.policy, {"model": self.model, "effort": self.effort}, d, self.history, self.context_tokens)
@@ -202,8 +204,8 @@ class Driver:
         """Verified failure (tests still failing at the end of the turn) -> next rung, retry automatically."""
         limit = int(self.policy.get("autopilot", {}).get("max_auto_escalations", 2))
         for _ in range(limit):
-            if not self.session_id or self.pinned:
-                return
+            if not self.session_id or self.pinned or getattr(self, "last_kind", "") in ("explore",):
+                return  # read-only questions: a failing test is the answer, not a reason to escalate
             s = st.load(self.session_id, os.getcwd())
             lt = s.get("last_test") or {}
             if not lt.get("failed") or lt.get("ts", 0) <= getattr(self, "_turn_start", 0):
@@ -287,6 +289,7 @@ class Driver:
                 model, effort = t["model"], t["effort"]
             else:
                 model, effort = d["model"], d["effort"]
+                self.last_kind = d.get("kind")
                 self.history.append({"model": model, "effort": effort, "tier": d["tier"]})
                 self.last_tier = d["tier"]
                 say("  ⇢ token-router : démarrage sur %s (T%d « %s »)" % (self.label(model, effort), d["tier"], d["tier_name"]), CYAN)

@@ -48,7 +48,7 @@ def _symbols(path, text):
     return out[:40]
 
 
-def _sources(root, limit=3000):
+def _sources(root, limit=5000):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
         for f in sorted(filenames):
@@ -59,7 +59,7 @@ def _sources(root, limit=3000):
                     return
 
 
-def build_map(cwd=None, max_lines=400):
+def build_map(cwd=None, max_lines=5000):
     """Write .token-router/map.md: one line per source file with its top-level symbols."""
     root = cfg.project_dir(cwd)
     lines = ["# Carte du projet (générée par token-router — consulter avant d'explorer)", ""]

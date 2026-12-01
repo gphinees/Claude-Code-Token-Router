@@ -24,6 +24,11 @@ def main():
         return 0
     if os.environ.get("TOKEN_ROUTER_DISABLE") == "1":
         return 0
+    if os.environ.get("TOKEN_ROUTER_DEBUG") == "1":
+        try:
+            st.log_event("debug-input", {"data": data}, data.get("cwd"))
+        except Exception:
+            pass
     event = data.get("hook_event_name")
     handler = hooks.HANDLERS.get(event)
     if not handler:

@@ -80,16 +80,20 @@ Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, 3 
 
 5-request conversation with `tr-claude` v1.1: **0.195 $** vs 0.401 $ for Opus high (−51 %) and 0.221 $ for Sonnet high, 6/6 successful.
 
-Honest takeaways: the savings are in **dollars, not tokens** (Haiku reads more, but at 1/40 of Opus's price); on these well-scoped tasks Haiku alone is enough, and v1.1 keeps a safety margin (risky tasks start on Sonnet). On a real repo of 37 files (psf/requests), the project map and the concise style **cost more than they saved** (+16 % on Sonnet): the map is therefore built only from 300 source files, and the concise style is off by default.
+Honest takeaways:
+- the savings are in **dollars, not tokens** (Haiku reads more, but at 1/40 of Opus's price);
+- on these well-scoped tasks Haiku alone is enough; v1.1 keeps a safety margin (risky tasks start on Sonnet);
+- **automatic escalation verified in a real session**: failing test on Haiku → automatic switch to Sonnet/high, handoff read by the new model, no loop. It doesn't trigger on read-only questions;
+- **the project map and concise style brought nothing**: on psf/requests (37 files) they cost +16 % (Sonnet), and on django/django (2,943 files) +30 % (Sonnet) and +20 % (Haiku), at equal accuracy, because Grep already finds code very well. They are **off by default** (`savers.project_map`, `savers.terse`), available as options.
 
 - **`escalate` strategy (default)**: start low (Haiku / Sonnet), escalate one notch only on a *verified* failure: tests failing (`PostToolUse` hook) or user feedback. `tr-claude` escalates and retries automatically (2 times max). Risky tasks start at Sonnet high, critical ones at Opus high. `"strategy": "quality"` restores the old behaviour.
-- **Project map** (`.token-router/map.md`): files + functions + line numbers, regenerated automatically when stale, so the model opens the right file without exploring.
+- **Project map** (`.token-router/map.md`, opt-in, see measurements above): files + functions + line numbers.
 - **Memory** (`.token-router/memory.md`): decisions extracted at the end of each turn and re-injected (last 8) at the next session.
 - **Concise style**: no preamble or recap, which cuts output tokens.
 - **Test output compaction** (`savers.compact_output`, off by default because the rewritten command no longer matches `Bash(...)` permission rules): only failures + summary.
 - **`/token-router:audit`**: overly long or stale CLAUDE.md, MCP servers to disable.
 
-Not yet measured on a large repo (≥ 300 files), where the map should pay off. To measure on your project: `python3 bench/run.py --configs routed-escalate,opus-high --tasks all --reps 3`.
+Measured suites: `bench/tasks.json` (fixture), `bench/tasks_real.json` (requests), `bench/tasks_django.json` (django). To measure on your project: `python3 bench/run.py --configs routed-escalate,opus-high --tasks all --reps 3`.
 
 ## Routing ladder
 
