@@ -32,7 +32,10 @@ CONFIGS = {
     "opus-xhigh": ("opus", "xhigh", False),
     "fable-high": ("fable", "high", False),
     "routed": (None, None, True),            # = tr-claude for a one-request session
-    "routed-escalate": (None, None, True),   # same, after the switch to the "escalate" strategy
+    "routed-escalate": (None, None, True),
+    "routed-aggressive": (None, None, True),  # escalate, but everything up to T4 starts on Haiku
+    "escalate-v12": (None, None, True),       # escalate + sub-agents capped at the session model
+    "aggressive-v12": (None, None, True),     # aggressive start + sub-agent cap   # same, after the switch to the "escalate" strategy
     "delegate-sonnet": ("sonnet", "high", True),  # regular claude + plugin (delegate mode)
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
@@ -77,6 +80,8 @@ def run_one(config, task, rep, budget, workroot):
         policy = cfg.load_policy("/nonexistent")
         if config == "routed":
             policy["strategy"] = "quality"  # v1.0 behaviour, kept comparable
+        if config in ("routed-aggressive", "aggressive-v12"):
+            policy["start_tiers"] = {"0": 0, "1": 1, "2": 1, "3": 1, "4": 1, "5": 2, "6": 4}
         decision = clf.classify(task["prompt"], policy)
         model, effort = decision["model"], decision["effort"]
     work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)

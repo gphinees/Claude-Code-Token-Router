@@ -250,11 +250,24 @@ def pre_agent(data, policy):
     else:
         tier_id = max(d["tier"], int(sub.get("builtin_floors", {}).get(stype, 0)))
     tier_id = min(tier_id, cfg.max_tier_for_model(policy, policy.get("limits", {}).get("max_model", "fable")))
+    # Escalate strategy: a sub-agent never runs on a model more expensive than the session unless a
+    # failure was verified (benchmark: Opus sub-agents spawned by a Haiku session made up ~90 % of the bill).
+    capped_note = None
+    if policy.get("strategy", "escalate") == "escalate":
+        main_alias = cfg.alias_for(policy, _current_main(policy, data, state)[0])
+        lt = state.get("last_test") or {}
+        if main_alias and not lt.get("failed"):
+            cap = cfg.max_tier_for_model(policy, main_alias)
+            if tier_id > cap:
+                capped_note = "plafonné au modèle de la session (%s) : pas de montée sans échec vérifié" % main_alias
+                tier_id = cap
     t = cfg.tier(policy, tier_id)
     model, effort = d.get("forced_model") or t["model"], d.get("forced_effort") or t["effort"]
     reasons = list(d["reasons"])
     if tier_id != d["tier"]:
         reasons.append("bornes de l'agent %s : T%d" % (stype, tier_id))
+    if capped_note:
+        reasons.append(capped_note)
 
     explicit = ti.get("model")
     if explicit and sub.get("respect_explicit_model", True):
