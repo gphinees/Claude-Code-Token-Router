@@ -109,6 +109,20 @@
    "kind": "bughunt-vague",
    "grader": "L3.py",
    "prompt": "Des clients se plaignent : certaines factures ont une TVA à zéro alors qu'elles ne devraient pas, les remises donnent des montants incohérents, et le stock d'un article a augmenté tout seul après une opération de retrait. Trouve les causes dans shopkit et corrige-les proprement (une erreur explicite vaut mieux qu'un résultat silencieusement faux). Ajoute des tests de non-régression."
+  },
+  {
+   "id": "H1",
+   "needed_tier": 5,
+   "kind": "hard-sql",
+   "grader": "H1.py",
+   "prompt": "Crée shopkit/query.py avec run_query(sql, tables) : un petit moteur SQL en Python pur (sans sqlite3 ni autre bibliothèque de base de données) qui exécute des requêtes SELECT sur tables, un dict nom -> liste de dicts. Il doit renvoyer une liste de tuples avec exactement les mêmes résultats et le même ordre que SQLite. À supporter : SELECT de colonnes et d'agrégats (COUNT(*), SUM, AVG, MIN, MAX), alias de table, JOIN ... ON égalité, WHERE avec = != < <= > >=, AND, OR et parenthèses, chaînes entre apostrophes, GROUP BY, HAVING sur agrégat, ORDER BY sur plusieurs clés avec ASC/DESC, LIMIT. AVG renvoie un float, les autres agrégats suivent les types SQLite."
+  },
+  {
+   "id": "H2",
+   "needed_tier": 5,
+   "kind": "hard-recurrence",
+   "grader": "H2.py",
+   "prompt": "Crée shopkit/recurrence.py avec expand(start, rule) qui renvoie la liste des occurrences (datetime) d'une règle de récurrence de type iCalendar, sans utiliser dateutil ni aucune bibliothèque de récurrence. rule est un dict avec FREQ ('DAILY', 'WEEKLY' ou 'MONTHLY'), INTERVAL (entier), et soit COUNT (entier) soit UNTIL (datetime inclus), plus optionnellement BYDAY (liste parmi 'MO'..'SU', pour WEEKLY) et BYMONTHDAY (liste d'entiers, négatifs comptés depuis la fin du mois, pour MONTHLY). La sémantique doit être exactement celle de la RFC 5545 telle qu'implémentée par dateutil.rrule (dtstart = start ; les jours inexistants comme le 31 d'un mois à 30 jours sont ignorés, pas reportés)."
   }
  ]
 }

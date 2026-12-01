@@ -8,7 +8,7 @@ import statistics
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 ORDER = ["haiku-medium", "haiku-medium+plugin", "sonnet-high", "sonnet-high+plugin", "opus-medium", "opus-high", "opus-xhigh",
-         "routed", "routed-escalate", "routed-aggressive", "escalate-v12", "aggressive-v12", "better-model", "claude-model-router", "opus-high+plugin", "opus-high+plugin-v13", "opus-high+plugin-v13b", "delegate-sonnet"]
+         "routed", "routed-escalate", "routed-aggressive", "escalate-v12", "aggressive-v12", "better-model", "claude-model-router", "opus-high+plugin", "opus-high+plugin-v13", "opus-high+plugin-v13b", "autopilot-economy", "autopilot-balanced", "delegate-sonnet"]
 
 
 def load(name):

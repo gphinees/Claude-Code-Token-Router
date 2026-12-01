@@ -43,6 +43,9 @@ CONFIGS = {
     "opus-high+plugin": ("opus", "high", True),
     "opus-high+plugin-v13": ("opus", "high", True),
     "opus-high+plugin-v13b": ("opus", "high", True),  # + first-prompt fix (model unknown -> both instructions)   # same, with delegate-down (whole cheap tasks leave Opus)        # token-router in regular claude, same main model as competitors
+    # Full tr-claude runs (routing + local test verification + automatic escalation), v1.5
+    "autopilot-economy": (None, None, True),
+    "autopilot-balanced": (None, None, True),
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
     "sonnet-high+plugin-v14": ("sonnet", "high", True),  # after the cap/delegation conflict fix
@@ -99,7 +102,40 @@ def grade(task, workdir, output):
     return r.returncode == 0 and "PASS" in r.stdout, (out[-1] if out else "")[:200]
 
 
+def run_autopilot(config, task, rep, budget, workroot):
+    profile = config.split("-", 1)[1]
+    work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)
+    shutil.copytree(FIXTURE, work, dirs_exist_ok=True)
+    subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
+    summary = os.path.join(workroot, "sum-%s-%s-%d.json" % (config, task["id"], rep))
+    env = dict(os.environ, TR_CLAUDE_SUMMARY=summary, TOKEN_ROUTER_PROFILE=profile)
+    env.pop("TOKEN_ROUTER_DRIVER", None)
+    cmd = [sys.executable, os.path.join(ROOT, "scripts", "tr_claude.py"), "--yes-edits", "--",
+           "--plugin-dir", ROOT, "--allowedTools", *SAFE_TOOLS, "--max-budget-usd", str(budget)]
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=work, input=task["prompt"].replace("\n", " ") + "\n", text=True,
+                           capture_output=True, env=env, timeout=2400)
+        out = p.stdout
+    except subprocess.TimeoutExpired:
+        out = "timeout"
+    data = {}
+    if os.path.exists(summary):
+        data = json.load(open(summary, encoding="utf-8"))
+    ok, note = grade(task, work, out)
+    usage = {mid: {k: u.get(k) for k in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
+                                         "thinkingTokens", "costUSD")} for mid, u in (data.get("model_usage") or {}).items()}
+    shutil.rmtree(work, ignore_errors=True)
+    return {"config": config, "task": task["id"], "rep": rep, "needed_tier": task["needed_tier"], "model": "auto",
+            "effort": profile, "plugin": True, "routed_tier": None, "success": ok, "grader_note": note,
+            "is_error": not data, "cost_usd": data.get("cost_usd"), "num_turns": data.get("prompts"),
+            "duration_s": round(time.time() - t0, 1), "model_usage": usage, "switches": data.get("switches"),
+            "result_head": out[-300:]}
+
+
 def run_one(config, task, rep, budget, workroot):
+    if config.startswith("autopilot-"):
+        return run_autopilot(config, task, rep, budget, workroot)
     model, effort, plugin = CONFIGS[config]
     decision = None
     if model is None:

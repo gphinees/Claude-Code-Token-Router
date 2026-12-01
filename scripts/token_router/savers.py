@@ -181,3 +181,42 @@ def audit(cwd=None):
     if not report["findings"]:
         report["findings"].append("rien à signaler")
     return report
+
+
+# ----------------------------------------------------------------- local verification (0 model tokens)
+def detect_test_command(root):
+    """Best-effort test command for the project, or None."""
+    import json as _json
+    import shutil
+    pkg = os.path.join(root, "package.json")
+    if os.path.exists(pkg):
+        try:
+            if (_json.load(open(pkg, encoding="utf-8")).get("scripts") or {}).get("test"):
+                return "npm test --silent"
+        except (OSError, ValueError):
+            pass
+    if os.path.exists(os.path.join(root, "go.mod")) and shutil.which("go"):
+        return "go test ./..."
+    if os.path.exists(os.path.join(root, "Cargo.toml")) and shutil.which("cargo"):
+        return "cargo test -q"
+    for d in ("tests", "test"):
+        if os.path.isdir(os.path.join(root, d)) and any(f.endswith(".py") for f in os.listdir(os.path.join(root, d))):
+            try:
+                import importlib.util
+                if importlib.util.find_spec("pytest"):
+                    return "python3 -m pytest -q -x"
+            except ImportError:
+                pass
+            return "python3 -m unittest discover -s %s -t ." % d
+    return None
+
+
+def run_tests(root, command, timeout=600):
+    """Run the project's tests locally. Returns (passed, short_output)."""
+    import subprocess
+    try:
+        r = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False, "tests: timeout after %ds" % timeout
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0, "\n".join(out[-30:])

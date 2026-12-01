@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from token_router import autopilot as ap  # noqa: E402
 from token_router import classify as clf  # noqa: E402
 from token_router import config as cfg  # noqa: E402
+from token_router import savers  # noqa: E402
 from token_router import state as st  # noqa: E402
 
 DIM, BOLD, CYAN, YEL, RED, RST = ("\033[2m", "\033[1m", "\033[36m", "\033[33m", "\033[31m", "\033[0m") if sys.stdout.isatty() else ("",) * 6
@@ -186,6 +187,7 @@ class Driver:
 
     def route(self, prompt):
         d = clf.classify(prompt, self.policy, previous_tier=self.last_tier)
+        d = self.apply_learning(d)
         if not d.get("neutral") and not d.get("off"):
             self.last_kind = d.get("kind")
         if self.pinned or d.get("off"):
@@ -227,9 +229,48 @@ class Driver:
             if r.get("subtype") == "success":
                 self.effort = p["effort"]
 
+    def apply_learning(self, d):
+        if d.get("off") or d.get("neutral") or d.get("forced_model") or not self.policy.get("autopilot", {}).get("learn", True):
+            return d
+        if any("tr:t" in r or "échec" in r for r in d.get("reasons", [])):
+            return d
+        tier, why = ap.learned_start(self.policy, d.get("kind"), d["tier"], os.getcwd())
+        if why:
+            t = cfg.tier(self.policy, tier)
+            d = dict(d, tier=tier, tier_name=t["name"], model=t["model"], effort=t["effort"], reasons=d["reasons"] + [why])
+        self.request_start = tier
+        return d
+
+    def last_ok(self):
+        if not self.session_id:
+            return True
+        return not (st.load(self.session_id, os.getcwd()).get("last_test") or {}).get("failed")
+
+    def close_request(self, ok):
+        if getattr(self, "request_start", None) is None or getattr(self, "last_kind", "") in ("explore",):
+            return
+        ap.record_outcome(self.last_kind, self.request_start, self.last_tier if self.last_tier is not None else self.request_start, ok, os.getcwd())
+        self.request_start = None
+
+    def verify(self):
+        """Run the project's tests locally after a code-change turn (0 model tokens). Returns failure output or None."""
+        ap_cfg = self.policy.get("autopilot", {})
+        if not ap_cfg.get("verify", True) or getattr(self, "last_kind", "") in ("explore",) or not self.session_id:
+            return None
+        cmd = ap_cfg.get("test_command") or savers.detect_test_command(os.getcwd())
+        if not cmd:
+            return None
+        ok, out = savers.run_tests(os.getcwd(), cmd)
+        s = st.load(self.session_id, os.getcwd())
+        s["last_test"] = {"failed": not ok, "ts": __import__("time").time(), "cmd": cmd, "by": "tr-claude"}
+        st.save(s, os.getcwd())
+        say("  ✓ tests locaux OK (%s)" % cmd if ok else "  ✗ tests locaux en échec (%s)" % cmd, CYAN if ok else YEL)
+        return None if ok else out
+
     def auto_escalate(self):
         """Verified failure (tests still failing at the end of the turn) -> next rung, retry automatically."""
         limit = int(self.policy.get("autopilot", {}).get("max_auto_escalations", 2))
+        failure = self.verify()
         for _ in range(limit):
             if not self.session_id or self.pinned or getattr(self, "last_kind", "") in ("explore",):
                 return  # read-only questions: a failing test is the answer, not a reason to escalate
@@ -249,8 +290,10 @@ class Driver:
                 self.effort = t["effort"]
             self.last_tier = new
             self._turn_start = __import__("time").time()
-            self.send_user("[token-router] Les tests échouent encore. Reprends la tâche avec ce modèle plus capable, corrige la cause et relance les tests.")
+            self.send_user("[token-router] Les tests échouent encore. Reprends la tâche avec ce modèle plus capable, corrige la cause "
+                           "et relance les tests." + ("\nSortie des tests :\n```\n%s\n```" % failure if failure else ""))
             self.pump()
+            failure = self.verify()
 
     def send_user(self, text):
         self._turn_start = __import__("time").time()
@@ -342,7 +385,7 @@ class Driver:
             self.pinned = True
             model, effort = self.args.model, self.args.effort or "medium"
         else:
-            d = clf.classify(first, self.policy)
+            d = self.apply_learning(clf.classify(first, self.policy))
             if d.get("off") or d.get("neutral"):
                 t = cfg.tier(self.policy, self.policy.get("default_tier", 3))
                 model, effort = t["model"], t["effort"]
@@ -363,6 +406,7 @@ class Driver:
                 try:
                     self.pump()
                     self.auto_escalate()
+                    self.close_request(self.last_ok())
                 except KeyboardInterrupt:
                     self.control({"subtype": "interrupt"})
                     say("  interrompu", YEL)

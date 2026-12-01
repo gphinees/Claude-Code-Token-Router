@@ -51,6 +51,11 @@ def load_policy(cwd=None):
         policy = deep_merge(policy, profile.get("policy", {}))
         policy["_profile"] = profile
     prof = os.environ.get("TOKEN_ROUTER_PROFILE") or policy.get("profile")
+    if prof == "auto":
+        root = project_dir(cwd)
+        has_tests = any(os.path.isdir(os.path.join(root, t)) for t in ("tests", "test", "__tests__", "spec"))
+        prof = "economy" if has_tests else "balanced"
+    policy["_active_profile"] = prof
     if prof in policy.get("profiles", {}):
         policy = deep_merge(policy, policy["profiles"][prof])
     if os.environ.get("TOKEN_ROUTER_STRATEGY"):

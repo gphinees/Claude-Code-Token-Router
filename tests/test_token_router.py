@@ -322,3 +322,16 @@ class SaversAndEscalationTests(unittest.TestCase):
         self.assertEqual(added, 1)
         self.assertEqual(savers.update_memory(t, self.tmp.name)[1], 0)
         self.assertIn("module csv", savers.memory_tail(self.tmp.name))
+
+
+class LearningTests(unittest.TestCase):
+    def test_learned_start(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = cfg.load_policy("/x")
+            self.assertEqual(ap.learned_start(p, "bugfix", 1, d), (1, None))
+            for _ in range(2):
+                ap.record_outcome("bugfix", 1, 2, True, d)
+            self.assertEqual(ap.learned_start(p, "bugfix", 1, d)[0], 2)
+            for _ in range(6):
+                ap.record_outcome("design", 4, 4, True, d)
+            self.assertEqual(ap.learned_start(p, "design", 4, d)[0], 2)
