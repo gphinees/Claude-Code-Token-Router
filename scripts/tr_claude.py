@@ -10,7 +10,7 @@ Runs `claude` in stream-json mode and, before each of your requests:
   4. sends the request. Tool permissions are asked here, in the terminal.
 
 Usage: tr-claude [--model M] [--effort E] [--yes-edits | --allow-all] [-- extra claude args]
-In-session commands: /status, /pin <model> [effort], /auto, /quit (other /commands go to Claude).
+In-session commands: /status, /cost, /pin <model> [effort], /auto, /quit (other /commands go to Claude).
 """
 import argparse
 import json
@@ -20,6 +20,11 @@ import signal
 import subprocess
 import sys
 import uuid
+
+try:
+    import readline  # noqa: F401  (history and line editing for input())
+except ImportError:
+    pass
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,6 +61,8 @@ class Driver:
         self.allow_all = args.allow_all
         self.session_id = None
         self.prompts_sent = 0
+        self._streamed = False
+        self.protocol_ok = True
         self.switches = []
         self.last_result = {}
 
@@ -65,7 +72,8 @@ class Driver:
         if not claude:
             sys.exit("claude introuvable dans le PATH")
         cmd = [claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-               "--permission-prompt-tool", "stdio", "--model", model, "--effort", effort] + self.extra
+               "--permission-prompt-tool", "stdio", "--include-partial-messages",
+               "--model", model, "--effort", effort] + self.extra
         env = dict(os.environ, TOKEN_ROUTER_DRIVER="1")
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
         self.model, self.effort = model, effort
@@ -98,6 +106,14 @@ class Driver:
                 self.on_control_request(ev)
             elif kind == "system" and ev.get("subtype") == "init":
                 self.session_id = ev.get("session_id")
+            elif kind == "stream_event" and ev.get("parent_tool_use_id") is None:
+                delta = (ev.get("event") or {}).get("delta") or {}
+                if delta.get("type") == "text_delta":
+                    if not self._streamed:
+                        sys.stdout.write("\n")
+                    self._streamed = True
+                    sys.stdout.write(delta.get("text", ""))
+                    sys.stdout.flush()
             elif kind == "assistant":
                 self.on_assistant(ev)
             elif kind == "result":
@@ -120,6 +136,10 @@ class Driver:
         for block in msg.get("content") or []:
             if block.get("type") == "text" and block.get("text", "").strip():
                 if sub:
+                    continue
+                if self._streamed:  # already shown token by token
+                    sys.stdout.write("\n")
+                    self._streamed = False
                     continue
                 sys.stdout.write("\n" + block["text"].strip() + "\n")
             elif block.get("type") == "tool_use":
@@ -191,10 +211,17 @@ class Driver:
             self.pump()
         self.switches.append({"prompt": self.prompts_sent + 1, "from": [self.model, self.effort],
                               "to": [p["model"], p["effort"]], "direction": p["direction"]})
+        if not self.protocol_ok:
+            return
         if p["model"] != self.model:
             r = self.control({"subtype": "set_model", "model": p["model"]})
             if r.get("subtype") == "success":
                 self.model = p["model"]
+            else:
+                self.protocol_ok = False
+                say("  ! Cette version de Claude Code refuse le changement de modèle en cours de session : "
+                    "routage de la session désactivé (les sous-agents restent routés par le plugin).", RED)
+                return
         if p["effort"] != self.effort:
             r = self.control({"subtype": "apply_flag_settings", "settings": {"effortLevel": p["effort"]}})
             if r.get("subtype") == "success":
@@ -229,7 +256,30 @@ class Driver:
         self._turn_start = __import__("time").time()
         self.send({"type": "user", "message": {"role": "user", "content": text}})
 
+    def cost_breakdown(self):
+        """Real cost of the session and the same tokens priced as Opus 5.5 (list prices, USD / MTok)."""
+        opus = {"in": 4.0, "w5": 5.0, "w1": 8.0, "r": 0.2, "out": 20.0}
+        real, as_opus, per_model = 0.0, 0.0, {}
+        for mid, u in (self.last_result.get("modelUsage") or {}).items():
+            c = u.get("costUSD") or 0.0
+            real += c
+            per_model[mid] = c
+            w1 = u.get("cacheCreationEphemeral1hInputTokens") or 0
+            w5 = (u.get("cacheCreationInputTokens") or 0) - w1
+            as_opus += ((u.get("inputTokens") or 0) * opus["in"] + w5 * opus["w5"] + w1 * opus["w1"]
+                        + (u.get("cacheReadInputTokens") or 0) * opus["r"] + (u.get("outputTokens") or 0) * opus["out"]) / 1e6
+        return real, as_opus, per_model
+
+    def log_costs(self):
+        real, as_opus, per_model = self.cost_breakdown()
+        if real <= 0:
+            return
+        st.log_event("session-cost", {"session_id": self.session_id, "cost_usd": round(real, 5),
+                                      "opus_equivalent_usd": round(as_opus, 5), "per_model": per_model,
+                                      "prompts": self.prompts_sent, "switches": len(self.switches)}, os.getcwd())
+
     def write_summary(self):
+        self.log_costs()
         path = os.environ.get("TR_CLAUDE_SUMMARY")
         if not path:
             return
@@ -242,7 +292,16 @@ class Driver:
         parts = line.split()
         if parts[0] == "/quit":
             self.proc.stdin.close()
+            self.proc.wait()
+            self.write_summary()
             sys.exit(0)
+        if parts[0] == "/cost":
+            real, as_opus, per_model = self.cost_breakdown()
+            say("coût réel %.4f $ · même travail facturé au prix d'Opus ≈ %.4f $ · économie ≈ %s" % (
+                real, as_opus, "%.0f %%" % (100 * (1 - real / as_opus)) if as_opus else "?"), CYAN)
+            for mid, c in sorted(per_model.items(), key=lambda kv: -kv[1]):
+                say("  %s : %.4f $" % (mid, c), CYAN)
+            return True
         if parts[0] == "/status":
             say("modèle %s · effort %s · contexte ~%s tokens · %s" % (self.model, self.effort, self.context_tokens,
                                                                        "épinglé" if self.pinned else "automatique"), CYAN)

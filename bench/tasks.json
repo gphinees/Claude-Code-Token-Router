@@ -88,6 +88,27 @@
    "kind": "concurrency-impl",
    "prompt": "Crée shopkit/bqueue.py : une file bornée thread-safe BoundedQueue(capacity) sans utiliser les modules queue ni multiprocessing, avec les exceptions Full, Empty et Closed définies dans le même module. put(item, timeout=None) bloque tant que la file est pleine (Full après timeout secondes) ; get(timeout=None) bloque tant qu'elle est vide (Empty après timeout) ; ordre FIFO. close() : tout put ultérieur lève Closed ; get continue de rendre les éléments restants puis lève Closed quand la file est vide ; les threads bloqués dans put ou get sont réveillés et lèvent Closed (sauf un get qui peut encore recevoir un élément).",
    "grader": "t12.py"
+  },
+  {
+   "id": "L1",
+   "needed_tier": 4,
+   "kind": "feature-long",
+   "grader": "L1.py",
+   "prompt": "On veut des codes promo dans shopkit. Crée shopkit/promo.py avec PromoCode(code, kind, value, expires=None, max_uses=None) — kind vaut 'percent' ou 'fixed', expires est une date — une exception PromoError, et PromoEngine avec add(promo) et apply(code, items, country='FR', today=None) qui renvoie le total TTC après remise. La remise s'applique au montant net avant TVA et ne doit jamais rendre le net négatif. Les codes ne sont pas sensibles à la casse. Un code inconnu, expiré ou épuisé lève PromoError ; chaque application réussie consomme une utilisation. Réutilise ce qui existe déjà dans le projet, ajoute des tests."
+  },
+  {
+   "id": "L2",
+   "needed_tier": 4,
+   "kind": "feature-concurrency",
+   "grader": "L2.py",
+   "prompt": "Les commandes doivent pouvoir réserver du stock avant paiement. Étends Inventory (shopkit/inventory.py) : constructeur Inventory(clock=time.monotonic) ; reserve(name, qty, ttl) renvoie un identifiant de réservation et lève ValueError si le stock disponible est insuffisant ; available(name) donne le stock non réservé ; confirm(reservation_id) décrémente réellement le stock ; cancel(reservation_id) libère ; une réservation expirée (ttl secondes selon clock) est libérée automatiquement et ne peut plus être confirmée (ValueError). Le tout doit être sûr en multi-thread. Garde l'API existante compatible et ajoute des tests."
+  },
+  {
+   "id": "L3",
+   "needed_tier": 4,
+   "kind": "bughunt-vague",
+   "grader": "L3.py",
+   "prompt": "Des clients se plaignent : certaines factures ont une TVA à zéro alors qu'elles ne devraient pas, les remises donnent des montants incohérents, et le stock d'un article a augmenté tout seul après une opération de retrait. Trouve les causes dans shopkit et corrige-les proprement (une erreur explicite vaut mieux qu'un résultat silencieusement faux). Ajoute des tests de non-régression."
   }
  ]
 }

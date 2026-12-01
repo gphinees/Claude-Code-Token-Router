@@ -146,9 +146,23 @@ def cmd_memory(_args, _policy):
     print(savers.memory_tail(n=30, max_chars=6000) or "(mémoire vide)")
 
 
+def cmd_report(_args, _policy):
+    """Cumulated real savings of tr-claude sessions in this project (from .token-router/state)."""
+    log = os.path.join(st.state_dir(), "decisions.log.jsonl")
+    rows = [json.loads(l) for l in open(log, encoding="utf-8")] if os.path.exists(log) else []
+    rows = [r for r in rows if r.get("event") == "session-cost"]
+    if not rows:
+        print("Aucune session tr-claude enregistrée dans ce projet.")
+        return
+    real = sum(r["cost_usd"] for r in rows)
+    opus = sum(r["opus_equivalent_usd"] for r in rows)
+    print("Sessions : %d · coût réel %.3f $ · au prix d'Opus %.3f $ · économie %.0f %%" % (len(rows), real, opus, 100 * (1 - real / opus) if opus else 0))
+    print("(estimation : mêmes tokens facturés au tarif Opus 5.5 ; Opus aurait pu en consommer un peu moins)")
+
+
 COMMANDS = {
     "route": cmd_route, "status": cmd_status, "handoff-path": cmd_handoff_path,
-    "handoff-auto": cmd_handoff_auto, "install-launcher": cmd_install_launcher, "map": cmd_map, "audit": cmd_audit, "memory": cmd_memory, "detect": cmd_detect, "profile-template": cmd_profile_template,
+    "handoff-auto": cmd_handoff_auto, "install-launcher": cmd_install_launcher, "map": cmd_map, "audit": cmd_audit, "memory": cmd_memory, "report": cmd_report, "detect": cmd_detect, "profile-template": cmd_profile_template,
 }
 
 
