@@ -23,6 +23,27 @@ Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lec
 | Graphify | graphe de connaissances du dépôt | « 70× moins de tokens » | chiffre obtenu sur son propre corpus ; à reconstruire quand le code change ; notre carte de projet : +20 à +30 % de coût (django, 2 943 fichiers) |
 | Claude Code seul (sans plugin) | `/model`, `/effort`, sous-agents à modèle fixe, cache, auto-compactage | — | référence (Opus high : 0,185 $ / tâche sur notre banc) ; aucun routage automatique par tâche |
 
+## 2 bis. Concurrents directs : plugins qui choisissent le modèle
+
+| Outil | Ce qu'il route | Choix de l'effort | Session principale changée automatiquement | Montée sur échec | Passation avant changement | Économie annoncée | Vérifiée par tests de qualité |
+|---|---|---|---|---|---|---|---|
+| **token-router v1.2** | session principale (`tr-claude`) + tous les sous-agents | oui | **oui** (`tr-claude`) | oui, sur tests en échec (2 crans) | **oui** (automatique + rédigée) | −74 % (`balanced`) / −90 % (`economy`) | **oui**, banc reproductible dans le dépôt |
+| `opusplan` (intégré à Claude Code) | Opus en mode plan, Sonnet en exécution | non | binaire, seulement via le mode plan | non | non | non chiffrée | non |
+| claude-model-router | sous-agents | non précisé | non | oui, un seul nouvel essai au cran supérieur | non | −35 à −50 % (auteur) | non publié |
+| better-model | sous-agents (bloc lu au démarrage) | **oui** | non | non précisé | non | ~−69 % (38 $ contre 122 $, auteur) | annonce une « légère baisse de qualité » |
+| Model Advisor | rien : recommande un modèle et un effort | recommandation | non (conseil à relancer) | non | non | — | — |
+| claude-code-router (musistudio) | proxy vers d'autres fournisseurs selon des règles (background / think / longContext) | non | oui, mais par type de requête, pas par difficulté | repli en cas d'erreur | non | — (autre objectif : modèles non-Anthropic) | non |
+
+**Vrais plus de token-router** :
+1. C'est le seul à **changer seul le modèle *et* l'effort de la session principale** selon la difficulté. Les autres routent les sous-agents ou se contentent de conseiller.
+2. C'est le seul à produire un **document de passation** avant chaque changement de modèle.
+3. C'est le seul dont l'économie est **mesurée avec un contrôle de qualité** (tests cachés), sur un banc que n'importe qui peut relancer.
+4. Il plafonne les sous-agents au modèle de la session : sans ce plafond, notre banc montrait que 90 % du coût venait d'eux.
+
+**Ce qui n'est pas unique** : le routage des sous-agents, le choix de l'effort (better-model) et la montée en gamme sur échec (claude-model-router).
+
+**Réserve importante** : nos chiffres viennent de notre propre banc, comme ceux des concurrents viennent du leur. Pour affirmer que token-router fait mieux, il faut un **match direct** : installer better-model et claude-model-router et les faire passer sur le même banc.
+
 ## 3. Où se situe token-router
 
 - **Sur le coût, c'est le levier le plus fort mesuré** : −74 à −90 %, contre −4 à −18 % de coût réel pour les outils qui compressent le contexte ou la sortie. C'est aussi le seul des outils comparés à avoir été vérifié ici par des **tests cachés de qualité**.
@@ -39,6 +60,8 @@ Limites de notre banc : tâches courtes et bien définies (Haiku y réussit tout
 4. **Élargir le banc** : tâches longues, plusieurs fichiers, spécifications floues, et vos propres projets. C'est là que se jouera le réglage fin entre `economy` et `balanced`.
 
 ## Sources
+
+- Concurrents directs : [claude-model-router](https://jdogresorg.github.io/claude-model-router/), [better-model](https://cdn.jsdelivr.net/npm/better-model@0.10.0/README.md), [Model Advisor](https://jaace.github.io/claude-model-advisor/), [claude-code-router](https://github.com/musistudio/claude-code-router), [opusplan (doc officielle)](https://code.claude.com/docs/en/model-config), [demande « auto » sur Claude Code](https://github.com/anthropics/claude-code/issues/16620)
 
 - Caveman : [README / analyse](https://pantheon-org.github.io/agentic-context/analysis/juliusbrussee-caveman/), [The New Stack](https://thenewstack.io/caveman-mode-token-savings/), [revue DEV](https://dev.to/andrew-ooo/caveman-review-the-claude-code-skill-that-cuts-65-of-tokens-2boe)
 - RTK : [dépôt rtk-ai/rtk](https://github.com/rtk-ai/rtk), [guide DEV](https://dev.to/max_quimby/cut-claude-code-token-costs-60-90-with-rtk-hands-on-guide-42op)
