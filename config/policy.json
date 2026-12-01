@@ -313,5 +313,36 @@
     "terse": false,
     "compact_output": false,
     "map_min_files": 300
+  },
+  "profile": "balanced",
+  "profiles": {
+    "_doc": "Measured on bench/ (12 tasks, hidden tests, 100 % success for all three): economy 0.019 $/task (-90 % vs Opus high), balanced 0.049 $ (-74 %), quality ~0.147 $ (-21 %).",
+    "economy": {
+      "strategy": "escalate",
+      "start_tiers": {
+        "0": 0,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 2,
+        "6": 4
+      }
+    },
+    "balanced": {
+      "strategy": "escalate",
+      "start_tiers": {
+        "0": 0,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 2,
+        "5": 4,
+        "6": 4
+      }
+    },
+    "quality": {
+      "strategy": "quality"
+    }
   }
 }

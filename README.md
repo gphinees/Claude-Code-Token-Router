@@ -65,7 +65,10 @@ In the session: `/status`, `/pin opus high` (pins, disables routing), `/auto` (r
 
 How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each request, classifies it, then sends the `set_model` and `apply_flag_settings` (`effortLevel`) control requests, the mechanism the Agent SDK uses. Upgrades are immediate; downgrades wait for 2 consecutive light requests and a context under 90k tokens (a switch rewrites the prompt cache).
 
-## Token savers (v1.1)
+## Measured savings and token savers (v1.2)
+
+Profile: `"policy": {"profile": "economy" | "balanced" | "quality"}` in `.claude/token-router.json` (or `TOKEN_ROUTER_PROFILE`). Comparison with other token-saving tools: [docs/COMPARATIF.md](docs/COMPARATIF.md).
+
 
 Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, 3 repetitions; details in `bench/results/REPORT.md`). All configurations pass 100 % of the tasks, so cost is the only difference:
 
@@ -75,7 +78,9 @@ Measured on the benchmark (`bench/`, 12 coding tasks checked by hidden tests, 3 
 | Opus 5.5 / medium, fixed | 100 % | 0.161 $ | −13 % |
 | v1.0 routing ("quality first") | 100 % | 0.147 $ | −21 % |
 | Sonnet 5.5 / high, fixed | 100 % | 0.096 $ | −48 % |
-| **v1.1 routing ("start low, escalate on failure")** | 100 % | **0.085 $** | **−54 %** |
+| v1.1 routing ("start low, escalate on failure") | 100 % | 0.085 $ | −54 % |
+| **v1.2, `balanced` profile (default)**: sub-agents capped at the session model | 100 % | **0.049 $** | **−74 %** |
+| **v1.2, `economy` profile**: everything starts on Haiku except critical tasks | 100 % | **0.019 $** | **−90 %** |
 | Haiku 5.5, fixed | 100 % | 0.008 $ | −96 % |
 
 5-request conversation with `tr-claude` v1.1: **0.195 $** vs 0.401 $ for Opus high (−51 %) and 0.221 $ for Sonnet high, 6/6 successful.

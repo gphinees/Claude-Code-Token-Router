@@ -1,0 +1,46 @@
+# Étude comparative : outils « d'économie de tokens » pour Claude Code
+
+Date : décembre 2026. Mesures token-router : `bench/` (12 tâches de code vérifiées par tests cachés, plus 2 dépôts réels pour l'exploration). Chiffres des autres outils : leurs propres annonces et des analyses tierces (sources en bas).
+
+## 1. Où part vraiment l'argent (mesuré sur nos 300+ exécutions)
+
+| Composant | Part des **tokens** | Part du **coût** |
+|---|---|---|
+| Lectures du cache (contexte relu à chaque tour) | ~90 % | 16 à 33 % |
+| Écritures du cache (nouveau contexte, début de session) | 5 à 11 % | **37 à 80 %** |
+| Tokens de sortie | ~2 % | 5 à 31 % |
+
+Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lectures de cache, facturées 5 à 10 % du prix normal. **Réduire les tokens ≠ réduire la facture.** Le levier qui agit sur tout à la fois est le **prix par token, donc le choix du modèle** (Haiku coûte 1/40 d'Opus).
+
+## 2. Comparatif
+
+| Outil | Levier | Annonce de l'éditeur | Réalité constatée (tiers / nos mesures) |
+|---|---|---|---|
+| **token-router v1.2** (ce plugin) | choix du modèle + effort par tâche, montée seulement sur échec vérifié | — | **mesuré** : −74 % (profil `balanced`) à **−90 %** (`economy`) du coût face à Opus high, **100 % de réussite** sur tests cachés |
+| Caveman | réponses ultra-concises (tokens de sortie) | −65 à −75 % des tokens de sortie | analyses tierces : −4 à −15 % sur une session réelle (la sortie ≈ 2 % des tokens) ; notre version « style concis » : +16 % de coût |
+| RTK (Rust Token Killer) | compression des sorties de commandes shell | −60 à −90 % des tokens | pas d'audit indépendant ; n'agit que sur Bash (pas sur Read/Grep) ; la majorité des tokens économisés sont des lectures de cache bon marché |
+| CodeGraph | graphe des symboles via serveur MCP | −47 % de tokens, **−16 % de coût** | un test utilisateur : −51 % tokens mais −18 % de coût |
+| Graphify | graphe de connaissances du dépôt | « 70× moins de tokens » | chiffre obtenu sur son propre corpus ; à reconstruire quand le code change ; notre carte de projet : +20 à +30 % de coût (django, 2 943 fichiers) |
+| Claude Code seul (sans plugin) | `/model`, `/effort`, sous-agents à modèle fixe, cache, auto-compactage | — | référence (Opus high : 0,185 $ / tâche sur notre banc) ; aucun routage automatique par tâche |
+
+## 3. Où se situe token-router
+
+- **Sur le coût, c'est le levier le plus fort mesuré** : −74 à −90 %, contre −4 à −18 % de coût réel pour les outils qui compressent le contexte ou la sortie. C'est aussi le seul des outils comparés à avoir été vérifié ici par des **tests cachés de qualité**.
+- **Sur le nombre de tokens, il ne gagne pas** : Haiku lit plus de tokens qu'Opus. Si votre limite est comptée en tokens et non en coût, les compresseurs (RTK, Caveman) restent utiles.
+- **Les leviers sont complémentaires** : le routage réduit le prix de chaque token, les compresseurs réduisent le volume. Leurs effets se multiplient, par exemple −90 % puis −10 % sur le reste. Cette combinaison n'est pas encore mesurée.
+
+Limites de notre banc : tâches courtes et bien définies (Haiku y réussit tout) ; 2 à 3 répétitions par cas ; Fable 5.2 non disponible sur le compte de test. Sur des tâches longues et ambiguës, l'écart avec Opus sera plus faible : la montée sur échec est justement là pour ça.
+
+## 4. Ce qui le rendrait encore plus performant (par ordre d'impact attendu)
+
+1. **Choisir le profil `economy`** quand vos projets ont des tests : −90 % mesuré, le filet de sécurité (montée sur tests en échec) restant actif.
+2. **Limiter les écritures de cache**, le poste le plus cher (37 à 80 % du coût). Réutiliser une même session plutôt qu'en ouvrir une nouvelle par tâche. Éviter d'alterner les modèles, car chaque bascule réécrit tout le contexte. Garder un `CLAUDE.md` court (`/token-router:audit`).
+3. **Combiner avec un compresseur de sorties** (RTK ou l'option `compact_output`) sur les projets qui produisent beaucoup de logs. À mesurer sur un projet réel avant de l'activer par défaut.
+4. **Élargir le banc** : tâches longues, plusieurs fichiers, spécifications floues, et vos propres projets. C'est là que se jouera le réglage fin entre `economy` et `balanced`.
+
+## Sources
+
+- Caveman : [README / analyse](https://pantheon-org.github.io/agentic-context/analysis/juliusbrussee-caveman/), [The New Stack](https://thenewstack.io/caveman-mode-token-savings/), [revue DEV](https://dev.to/andrew-ooo/caveman-review-the-claude-code-skill-that-cuts-65-of-tokens-2boe)
+- RTK : [dépôt rtk-ai/rtk](https://github.com/rtk-ai/rtk), [guide DEV](https://dev.to/max_quimby/cut-claude-code-token-costs-60-90-with-rtk-hands-on-guide-42op)
+- CodeGraph / Graphify : [CodeGraph (Medium)](https://medium.com/kd-agentic/codegraph-the-open-source-knowledge-graph-that-makes-ai-coding-tools-dramatically-cheaper-190f8b89f8a7), [guide CodeGraph (DEV)](https://dev.to/jovan_chan_9500711396d4e6/codegraph-setup-guide-2026-cut-claude-code-tool-calls-by-58-41ln), [Graphify (MindStudio)](https://www.mindstudio.ai/blog/graphify-claude-code-knowledge-graph-large-codebase-70x)
+- Nos mesures : `bench/results/REPORT.md`, `REPORT_real.md`, `REPORT_django.md`
