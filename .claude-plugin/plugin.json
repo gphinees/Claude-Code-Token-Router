@@ -7,7 +7,7 @@
   "author": {
     "name": "gphinees"
   },
-  "repository": "https://github.com/gphinees/Claude-Code-Token-Router",
+  "repository": "https://github.com/gphinees/shiftwise",
   "license": "MIT",
   "keywords": [
     "claude-code",
@@ -19,5 +19,6 @@
     "autopilot",
     "benchmark"
   ],
-  "icon": "./.claude-plugin/icon.png"
+  "icon": "./.claude-plugin/icon.png",
+  "homepage": "https://github.com/gphinees/shiftwise"
 }

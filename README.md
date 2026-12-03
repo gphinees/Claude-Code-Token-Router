@@ -54,7 +54,7 @@ your request ──► classify (local, 0 tokens) ──► start low: Haiku / S
 Requirements: Claude Code ≥ 2.1.292 and `python3` ≥ 3.8. No other dependencies.
 
 ```bash
-claude plugin marketplace add gphinees/Claude-Code-Token-Router
+claude plugin marketplace add gphinees/shiftwise
 claude plugin install shiftwise@shiftwise
 ```
 
