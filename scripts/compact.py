@@ -45,7 +45,7 @@ def main():
     lines = sys.stdin.read().splitlines()
     out, note = compact(lines)
     if note:
-        print("[gearbox] sortie compactée : " + note)
+        print("[shiftwise] sortie compactée : " + note)
     print("\n".join(out))
 
 

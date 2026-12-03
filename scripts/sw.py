@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gbx: Claude Code on autopilot (main-session model + effort switched automatically).
+"""sw: Claude Code on autopilot (main-session model + effort switched automatically).
 
 Runs `claude` in stream-json mode and, before each of your requests:
   1. classifies it (same policy as the hooks),
@@ -9,7 +9,7 @@ Runs `claude` in stream-json mode and, before each of your requests:
      writes the automatic handoff document before the switch takes effect,
   4. sends the request. Tool permissions are asked here, in the terminal.
 
-Usage: gbx [--model M] [--effort E] [--yes-edits | --allow-all] [-- extra claude args]
+Usage: sw [--model M] [--effort E] [--yes-edits | --allow-all] [-- extra claude args]
 In-session commands: /status, /cost, /pin <model> [effort], /auto, /quit (other /commands go to Claude).
 """
 import argparse
@@ -28,11 +28,11 @@ except ImportError:
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from gearbox_core import autopilot as ap  # noqa: E402
-from gearbox_core import classify as clf  # noqa: E402
-from gearbox_core import config as cfg  # noqa: E402
-from gearbox_core import savers  # noqa: E402
-from gearbox_core import state as st  # noqa: E402
+from shiftwise_core import autopilot as ap  # noqa: E402
+from shiftwise_core import classify as clf  # noqa: E402
+from shiftwise_core import config as cfg  # noqa: E402
+from shiftwise_core import savers  # noqa: E402
+from shiftwise_core import state as st  # noqa: E402
 
 DIM, BOLD, CYAN, YEL, RED, RST = ("\033[2m", "\033[1m", "\033[36m", "\033[33m", "\033[31m", "\033[0m") if sys.stdout.isatty() else ("",) * 6
 READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet",
@@ -76,7 +76,7 @@ class Driver:
         cmd = [claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--permission-prompt-tool", "stdio", "--include-partial-messages",
                "--model", model, "--effort", effort] + self.extra
-        env = dict(os.environ, GEARBOX_DRIVER="1")
+        env = dict(os.environ, SHIFTWISE_DRIVER="1")
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
         self.model, self.effort = model, effort
 
@@ -159,7 +159,7 @@ class Driver:
         req, rid = ev.get("request") or {}, ev.get("request_id")
         if req.get("subtype") != "can_use_tool":
             self.send({"type": "control_response", "response": {"subtype": "error", "request_id": rid,
-                                                                 "error": "unsupported by gbx"}})
+                                                                 "error": "unsupported by sw"}})
             return
         tool, inp = req.get("tool_name"), req.get("input") or {}
         target = os.path.abspath(inp.get("file_path") or "")
@@ -167,7 +167,7 @@ class Driver:
             ok = True
         elif not sys.stdin.isatty():
             ok = False  # nobody to ask (scripted run): refuse rather than guess
-        elif tool in EDIT_TOOLS and target.startswith(os.path.join(os.getcwd(), ".gearbox-cc") + os.sep):
+        elif tool in EDIT_TOOLS and target.startswith(os.path.join(os.getcwd(), ".shiftwise") + os.sep):
             ok = True  # handoff documents written by the plugin's own skill
         else:
             detail = inp.get("command") or inp.get("file_path") or json.dumps(inp, ensure_ascii=False)[:200]
@@ -205,13 +205,13 @@ class Driver:
                                    "switch": p["switch"], "reason": p["reason"]}, os.getcwd())
         if not p["switch"]:
             return
-        say("  ⇄ gearbox : %s → %s  (T%s « %s » ; %s)" % (self.label(self.model, self.effort),
+        say("  ⇄ shiftwise : %s → %s  (T%s « %s » ; %s)" % (self.label(self.model, self.effort),
                                                              self.label(p["model"], p["effort"]),
                                                              d.get("tier"), d.get("tier_name"), p["reason"]), CYAN)
         if ap.wants_authored_handoff(self.policy, p, self.prompts_sent):
             say("  ✎ passation rédigée par %s avant le changement…" % self.model, CYAN)
-            self.send_user("[gearbox autopilot] Le modèle de la session va passer à %s. Rédige maintenant la "
-                           "passation avec le skill gearbox:handoff, sans rien faire d'autre. Le changement de modèle est "
+            self.send_user("[shiftwise autopilot] Le modèle de la session va passer à %s. Rédige maintenant la "
+                           "passation avec le skill shiftwise:handoff, sans rien faire d'autre. Le changement de modèle est "
                            "automatique : ne donne aucune commande /model ou /effort à l'utilisateur. Arrête-toi ensuite."
                            % self.label(p["model"], p["effort"]))
             self.pump()
@@ -267,7 +267,7 @@ class Driver:
             return None
         ok, out = savers.run_tests(os.getcwd(), cmd)
         s = st.load(self.session_id, os.getcwd())
-        s["last_test"] = {"failed": not ok, "ts": __import__("time").time(), "cmd": cmd, "by": "gbx"}
+        s["last_test"] = {"failed": not ok, "ts": __import__("time").time(), "cmd": cmd, "by": "sw"}
         st.save(s, os.getcwd())
         say("  ✓ tests locaux OK (%s)" % cmd if ok else "  ✗ tests locaux en échec (%s)" % cmd, CYAN if ok else YEL)
         return None if ok else out
@@ -287,7 +287,7 @@ class Driver:
             t = cfg.tier(self.policy, new)
             if (t["model"], t["effort"]) == (self.model, self.effort):
                 return
-            say("  ↑ gearbox : tests en échec → %s (montée automatique)" % self.label(t["model"], t["effort"]), CYAN)
+            say("  ↑ shiftwise : tests en échec → %s (montée automatique)" % self.label(t["model"], t["effort"]), CYAN)
             self.switches.append({"prompt": self.prompts_sent, "from": [self.model, self.effort], "to": [t["model"], t["effort"]], "direction": "up-auto"})
             if t["model"] != self.model and self.control({"subtype": "set_model", "model": t["model"]}).get("subtype") == "success":
                 self.model = t["model"]
@@ -295,7 +295,7 @@ class Driver:
                 self.effort = t["effort"]
             self.last_tier = new
             self._turn_start = __import__("time").time()
-            self.send_user("[gearbox] Les tests échouent encore. Reprends la tâche avec ce modèle plus capable, corrige la cause "
+            self.send_user("[shiftwise] Les tests échouent encore. Reprends la tâche avec ce modèle plus capable, corrige la cause "
                            "et relance les tests." + ("\nSortie des tests :\n```\n%s\n```" % failure if failure else ""))
             self.pump()
             failure = self.verify()
@@ -328,7 +328,7 @@ class Driver:
 
     def write_summary(self):
         self.log_costs()
-        path = os.environ.get("GBX_SUMMARY")
+        path = os.environ.get("SW_SUMMARY")
         if not path:
             return
         with open(path, "w", encoding="utf-8") as fh:
@@ -380,7 +380,7 @@ class Driver:
             return None
 
     def run(self):
-        say("gbx — pilote automatique gearbox (modèle et effort choisis à chaque demande). /quit pour sortir.", CYAN)
+        say("sw — pilote automatique shiftwise (modèle et effort choisis à chaque demande). /quit pour sortir.", CYAN)
         first = self.read_prompt()
         while first is not None and not first:
             first = self.read_prompt()
@@ -399,7 +399,7 @@ class Driver:
                 self.last_kind = d.get("kind")
                 self.history.append({"model": model, "effort": effort, "tier": d["tier"]})
                 self.last_tier = d["tier"]
-                say("  ⇢ gearbox : démarrage sur %s (T%d « %s »)" % (self.label(model, effort), d["tier"], d["tier_name"]), CYAN)
+                say("  ⇢ shiftwise : démarrage sur %s (T%d « %s »)" % (self.label(model, effort), d["tier"], d["tier_name"]), CYAN)
         self.start(model, self.args.effort or effort)
         prompt = first
         while True:

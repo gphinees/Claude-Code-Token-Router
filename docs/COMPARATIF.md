@@ -1,8 +1,8 @@
 # Étude comparative : outils « d'économie de tokens » pour Claude Code
 
-Date : décembre 2026. Mesures gearbox : `bench/` (12 tâches de code vérifiées par tests cachés, plus 2 dépôts réels pour l'exploration). Chiffres des autres outils : leurs propres annonces et des analyses tierces (sources en bas).
+Date : décembre 2026. Mesures shiftwise : `bench/` (12 tâches de code vérifiées par tests cachés, plus 2 dépôts réels pour l'exploration). Chiffres des autres outils : leurs propres annonces et des analyses tierces (sources en bas).
 
-## 0. Résultat final v1.5 (pilote `gbx` complet : routage + tests locaux + montée automatique)
+## 0. Résultat final v1.5 (pilote `sw` complet : routage + tests locaux + montée automatique)
 
 17 tâches (12 courtes, 3 longues et ambiguës, 2 difficiles vérifiées contre SQLite et dateutil), tests cachés.
 
@@ -11,8 +11,8 @@ Date : décembre 2026. Mesures gearbox : `bench/` (12 tâches de code vérifiée
 | Opus 5.5 high seul | 41/42 (98 %) | 0,325 $ | 1,734 $ |
 | Sonnet 5.5 high seul | 43/43 (100 %) | 0,111 $ | 0,228 $ |
 | Haiku 5.5 seul | 45/45 (100 %) | 0,037 $ | 0,260 $ |
-| **gbx `economy`** | **21/21 (100 %)** | **0,038 $ (−88 % vs Opus)** | **0,064 $** |
-| gbx `balanced` | 20/21 (95 %) | 0,076 $ (−77 %) | 0,123 $ |
+| **sw `economy`** | **21/21 (100 %)** | **0,038 $ (−88 % vs Opus)** | **0,064 $** |
+| sw `balanced` | 20/21 (95 %) | 0,076 $ (−77 %) | 0,123 $ |
 
 Lecture honnête :
 - **Face à Opus high : −88 % de coût, avec une réussite égale ou supérieure.** Face à Sonnet : −66 %.
@@ -49,7 +49,7 @@ Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lec
 
 | Outil | Levier | Annonce de l'éditeur | Réalité constatée (tiers / nos mesures) |
 |---|---|---|---|
-| **gearbox v1.2** (ce plugin) | choix du modèle + effort par tâche, montée seulement sur échec vérifié | — | **mesuré** : −74 % (profil `balanced`) à **−90 %** (`economy`) du coût face à Opus high, **100 % de réussite** sur tests cachés |
+| **shiftwise v1.2** (ce plugin) | choix du modèle + effort par tâche, montée seulement sur échec vérifié | — | **mesuré** : −74 % (profil `balanced`) à **−90 %** (`economy`) du coût face à Opus high, **100 % de réussite** sur tests cachés |
 | Caveman | réponses ultra-concises (tokens de sortie) | −65 à −75 % des tokens de sortie | analyses tierces : −4 à −15 % sur une session réelle (la sortie ≈ 2 % des tokens) ; notre version « style concis » : +16 % de coût |
 | RTK (Rust Token Killer) | compression des sorties de commandes shell | −60 à −90 % des tokens | pas d'audit indépendant ; n'agit que sur Bash (pas sur Read/Grep) ; la majorité des tokens économisés sont des lectures de cache bon marché |
 | CodeGraph | graphe des symboles via serveur MCP | −47 % de tokens, **−16 % de coût** | un test utilisateur : −51 % tokens mais −18 % de coût |
@@ -60,14 +60,14 @@ Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lec
 
 | Outil | Ce qu'il route | Choix de l'effort | Session principale changée automatiquement | Montée sur échec | Passation avant changement | Économie annoncée | Vérifiée par tests de qualité |
 |---|---|---|---|---|---|---|---|
-| **gearbox v1.2** | session principale (`gbx`) + tous les sous-agents | oui | **oui** (`gbx`) | oui, sur tests en échec (2 crans) | **oui** (automatique + rédigée) | −74 % (`balanced`) / −90 % (`economy`) | **oui**, banc reproductible dans le dépôt |
+| **shiftwise v1.2** | session principale (`sw`) + tous les sous-agents | oui | **oui** (`sw`) | oui, sur tests en échec (2 crans) | **oui** (automatique + rédigée) | −74 % (`balanced`) / −90 % (`economy`) | **oui**, banc reproductible dans le dépôt |
 | `opusplan` (intégré à Claude Code) | Opus en mode plan, Sonnet en exécution | non | binaire, seulement via le mode plan | non | non | non chiffrée | non |
 | claude-model-router | sous-agents | non précisé | non | oui, un seul nouvel essai au cran supérieur | non | −35 à −50 % (auteur) | non publié |
 | better-model | sous-agents (bloc lu au démarrage) | **oui** | non | non précisé | non | ~−69 % (38 $ contre 122 $, auteur) | annonce une « légère baisse de qualité » |
 | Model Advisor | rien : recommande un modèle et un effort | recommandation | non (conseil à relancer) | non | non | — | — |
 | claude-code-router (musistudio) | proxy vers d'autres fournisseurs selon des règles (background / think / longContext) | non | oui, mais par type de requête, pas par difficulté | repli en cas d'erreur | non | — (autre objectif : modèles non-Anthropic) | non |
 
-**Vrais plus de gearbox** :
+**Vrais plus de shiftwise** :
 1. C'est le seul à **changer seul le modèle *et* l'effort de la session principale** selon la difficulté. Les autres routent les sous-agents ou se contentent de conseiller.
 2. C'est le seul à produire un **document de passation** avant chaque changement de modèle.
 3. C'est le seul dont l'économie est **mesurée avec un contrôle de qualité** (tests cachés), sur un banc que n'importe qui peut relancer.
@@ -75,7 +75,7 @@ Conséquence : un outil qui réduit beaucoup de *tokens* réduit surtout des lec
 
 **Ce qui n'est pas unique** : le routage des sous-agents, le choix de l'effort (better-model) et la montée en gamme sur échec (claude-model-router).
 
-**Réserve importante** : nos chiffres viennent de notre propre banc, comme ceux des concurrents viennent du leur. Pour affirmer que gearbox fait mieux, il faut un **match direct** : installer better-model et claude-model-router et les faire passer sur le même banc.
+**Réserve importante** : nos chiffres viennent de notre propre banc, comme ceux des concurrents viennent du leur. Pour affirmer que shiftwise fait mieux, il faut un **match direct** : installer better-model et claude-model-router et les faire passer sur le même banc.
 
 ## 2 ter. Match direct mesuré (même banc, 12 tâches × 2, tests cachés)
 
@@ -86,14 +86,14 @@ Session principale sur Opus 5.5 / high, comme le supposent better-model et claud
 | Opus high, sans plugin | 100 % | 0,185 $ | — |
 | claude-model-router (bloc de routage) | 100 % | 0,190 $ | +3 % |
 | better-model (`init` : agents + bloc CLAUDE.md) | 100 % | 0,212 $ | +15 % |
-| gearbox dans `claude` classique | 100 % | 0,226 $ | +22 % |
-| gearbox + délégation vers le bas (expérimental) | 100 % | 0,241 $ | +30 % (Opus = 74 % du coût malgré 23/24 délégations) |
-| **gearbox via `gbx`, profil `balanced`** | 100 % | **0,049 $** | **−74 %** |
-| **gearbox via `gbx`, profil `economy`** | 100 % | **0,019 $** | **−90 %** |
+| shiftwise dans `claude` classique | 100 % | 0,226 $ | +22 % |
+| shiftwise + délégation vers le bas (expérimental) | 100 % | 0,241 $ | +30 % (Opus = 74 % du coût malgré 23/24 délégations) |
+| **shiftwise via `sw`, profil `balanced`** | 100 % | **0,049 $** | **−74 %** |
+| **shiftwise via `sw`, profil `economy`** | 100 % | **0,019 $** | **−90 %** |
 
 À retenir :
 - **Quand la session principale reste sur Opus, aucun des trois plugins n'économise quoi que ce soit** sur ces tâches. Les écarts de +3 à +22 % viennent du contexte ajouté et du bruit de mesure. Ces plugins n'agissent que sur les sous-agents, or la session principale représente ici ~100 % de la facture.
-- **Seul le changement du modèle principal économise vraiment**, et gearbox est le seul à le faire automatiquement (`gbx`).
+- **Seul le changement du modèle principal économise vraiment**, et shiftwise est le seul à le faire automatiquement (`sw`).
 - Déléguer depuis Opus vers des sous-agents moins chers ne paie pas sur des tâches courtes : le coût fixe d'Opus (ouverture de session, brief, relecture) annule le gain. Cette option est donc désactivée par défaut.
 - Si vous utilisez `claude` classique, lancez la session sur Sonnet (`claude --model sonnet`) et laissez le plugin monter en gamme quand c'est nécessaire. Mesuré : 0,137 à 0,146 $ / tâche, soit −21 à −26 %.
 
@@ -105,18 +105,18 @@ Tâches L1 à L3 : codes promo, réservations de stock thread-safe, chasse aux b
 |---|---|---|
 | Haiku 5.5 seul | 6/6 | **0,014 $** |
 | Sonnet 5.5 high seul | 6/6 | 0,140 $ |
-| gbx `economy` (un seul message, sans montée) | 5/6 | 0,156 $ |
-| gbx `balanced` (un seul message, sans montée) | 5/6 | 0,203 $ |
+| sw `economy` (un seul message, sans montée) | 5/6 | 0,156 $ |
+| sw `balanced` (un seul message, sans montée) | 5/6 | 0,203 $ |
 | Opus 5.5 high seul | 5/6 | 0,388 $ |
 
 `claude` classique lancé sur Sonnet, avec le plugin v1.4 : 0,119 $ (tâches courtes) et 0,262 $ (longues), contre 0,091 $ et 0,140 $ pour Sonnet sans plugin, **à qualité égale**.
 
 À retenir :
 - **Même sur des tâches longues et floues, le modèle le plus cher n'a pas fait mieux** : Opus a raté une fois la chasse aux bugs, Haiku jamais. Les modèles 5.5 « bas de gamme » suffisent pour ce type de travail.
-- **Dans `claude` classique, déléguer vers un modèle supérieur coûte plus cher sans gain de qualité mesurable** sur ce banc. La valeur de gearbox passe par `gbx`, qui change le modèle lui-même sans dupliquer le travail.
+- **Dans `claude` classique, déléguer vers un modèle supérieur coûte plus cher sans gain de qualité mesurable** sur ce banc. La valeur de shiftwise passe par `sw`, qui change le modèle lui-même sans dupliquer le travail.
 - Limite : un banc où même Haiku réussit tout ne peut pas montrer de gain de qualité. Il faudrait des tâches où les modèles bas de gamme échouent vraiment pour mesurer la valeur de la montée en gamme.
 
-## 3. Où se situe gearbox
+## 3. Où se situe shiftwise
 
 - **Sur le coût, c'est le levier le plus fort mesuré** : −74 à −90 %, contre −4 à −18 % de coût réel pour les outils qui compressent le contexte ou la sortie. C'est aussi le seul des outils comparés à avoir été vérifié ici par des **tests cachés de qualité**.
 - **Sur le nombre de tokens, il ne gagne pas** : Haiku lit plus de tokens qu'Opus. Si votre limite est comptée en tokens et non en coût, les compresseurs (RTK, Caveman) restent utiles.
@@ -127,7 +127,7 @@ Limites de notre banc : tâches courtes et bien définies (Haiku y réussit tout
 ## 4. Ce qui le rendrait encore plus performant (par ordre d'impact attendu)
 
 1. **Choisir le profil `economy`** quand vos projets ont des tests : −90 % mesuré, le filet de sécurité (montée sur tests en échec) restant actif.
-2. **Limiter les écritures de cache**, le poste le plus cher (37 à 80 % du coût). Réutiliser une même session plutôt qu'en ouvrir une nouvelle par tâche. Éviter d'alterner les modèles, car chaque bascule réécrit tout le contexte. Garder un `CLAUDE.md` court (`/gearbox:audit`).
+2. **Limiter les écritures de cache**, le poste le plus cher (37 à 80 % du coût). Réutiliser une même session plutôt qu'en ouvrir une nouvelle par tâche. Éviter d'alterner les modèles, car chaque bascule réécrit tout le contexte. Garder un `CLAUDE.md` court (`/shiftwise:audit`).
 3. **Combiner avec un compresseur de sorties** (RTK ou l'option `compact_output`) sur les projets qui produisent beaucoup de logs. À mesurer sur un projet réel avant de l'activer par défaut.
 4. **Élargir le banc** : tâches longues, plusieurs fichiers, spécifications floues, et vos propres projets. C'est là que se jouera le réglage fin entre `economy` et `balanced`.
 

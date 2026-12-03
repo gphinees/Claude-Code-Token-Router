@@ -16,8 +16,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from gearbox_core import classify as clf  # noqa: E402
-from gearbox_core import config as cfg  # noqa: E402
+from shiftwise_core import classify as clf  # noqa: E402
+from shiftwise_core import config as cfg  # noqa: E402
 
 HAIKU_PROMPT = """Classe la tâche de développement suivante dans un niveau de 0 à 6 et réponds uniquement par le chiffre (ou N si ce n'est pas une tâche) :
 0 trivial (typo, renommage, formatage) ; 1 exploration (chercher, lire, résumer) ; 2 routine bien spécifiée et vérifiable (tests, champ, docs) ;

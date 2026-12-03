@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
-  "name": "gearbox",
-  "displayName": "Gearbox",
+  "name": "shiftwise",
+  "displayName": "Shiftwise",
   "version": "1.6.0",
   "description": "Automatic model & effort shifting for Claude Code: starts every task on the cheapest capable model, verifies with your tests and shifts up only when they fail. Measured: -88% cost vs Opus at equal quality.",
   "author": {

@@ -1,5 +1,5 @@
 {
-  "_doc": "Default routing policy. Each tier = (model alias, effort). Sources: platform.claude.com/docs/fr/about-claude/models/choosing-a-model and .../optimizing-for-cost-and-intelligence. Patterns are matched against lowercase, accent-stripped text. A project can override any key in .claude/gearbox.json.",
+  "_doc": "Default routing policy. Each tier = (model alias, effort). Sources: platform.claude.com/docs/fr/about-claude/models/choosing-a-model and .../optimizing-for-cost-and-intelligence. Patterns are matched against lowercase, accent-stripped text. A project can override any key in .claude/shiftwise.json.",
   "models": {
     "haiku": {
       "id": "claude-haiku-5-5",
@@ -239,10 +239,10 @@
   },
   "overrides": {
     "_doc": "Explicit overrides written by the user in the prompt.",
-    "off": "\\b(?:gb|tr):off\\b",
-    "model": "\\b(?:gb|tr):(haiku|sonnet|opus|fable)\\b",
-    "effort": "\\b(?:gb|tr):effort=(low|medium|high|xhigh|max)\\b",
-    "tier": "\\b(?:gb|tr):t([0-6])\\b"
+    "off": "\\b(?:sw|gb|tr):off\\b",
+    "model": "\\b(?:sw|gb|tr):(haiku|sonnet|opus|fable)\\b",
+    "effort": "\\b(?:sw|gb|tr):effort=(low|medium|high|xhigh|max)\\b",
+    "tier": "\\b(?:sw|gb|tr):t([0-6])\\b"
   },
   "subagents": {
     "route": true,
@@ -256,27 +256,27 @@
       "statusline-setup": 0
     },
     "plugin_agents": {
-      "gearbox:scout": {
+      "shiftwise:scout": {
         "tier": 1,
         "max_escalation": 1
       },
-      "gearbox:verifier": {
+      "shiftwise:verifier": {
         "tier": 0,
         "max_escalation": 1
       },
-      "gearbox:implementer": {
+      "shiftwise:implementer": {
         "tier": 2,
         "max_escalation": 2
       },
-      "gearbox:architect": {
+      "shiftwise:architect": {
         "tier": 4,
         "max_escalation": 1
       },
-      "gearbox:reviewer": {
+      "shiftwise:reviewer": {
         "tier": 4,
         "max_escalation": 1
       },
-      "gearbox:deep-solver": {
+      "shiftwise:deep-solver": {
         "tier": 6,
         "max_escalation": 0
       }
@@ -286,7 +286,7 @@
     ]
   },
   "main_session": {
-    "_doc": "In the normal TUI the plugin cannot switch the main session's model (use gbx for that). on_upgrade: 'delegate' (default, autonomous) = Claude runs the task through a sub-agent routed to the right model/effort; 'pause' = handoff then ask the user to run /model + /effort; 'advise' = one line, then work.",
+    "_doc": "In the normal TUI the plugin cannot switch the main session's model (use sw for that). on_upgrade: 'delegate' (default, autonomous) = Claude runs the task through a sub-agent routed to the right model/effort; 'pause' = handoff then ask the user to run /model + /effort; 'advise' = one line, then work.",
     "on_upgrade": "delegate",
     "delegate_effort_gap_min_tier": 4,
     "advise_only_if_gap_below": 1,
@@ -300,7 +300,7 @@
     },
     "repeat_after_prompts": 4,
     "delegate_down": false,
-    "_delegate_down_doc": "Measured: delegating whole cheap tasks from an Opus session cost MORE (0.241 vs 0.185 $/task, Opus still 74 % of the bill: session start + brief + reading the report). Off by default; real savings need a cheaper main model (gbx, or start claude on Sonnet)."
+    "_delegate_down_doc": "Measured: delegating whole cheap tasks from an Opus session cost MORE (0.241 vs 0.185 $/task, Opus still 74 % of the bill: session start + brief + reading the report). Off by default; real savings need a cheaper main model (sw, or start claude on Sonnet)."
   },
   "limits": {
     "_doc": "max_model caps the tier (e.g. 'opus' if Fable is unavailable or too expensive). min_tier is a quality floor.",
@@ -308,7 +308,7 @@
     "min_tier": 0
   },
   "autopilot": {
-    "_doc": "gbx driver: real main-session switches. Upgrades are immediate; downgrades wait for a streak and a small context (prompt cache).",
+    "_doc": "sw driver: real main-session switches. Upgrades are immediate; downgrades wait for a streak and a small context (prompt cache).",
     "downgrade_streak": 2,
     "downgrade_max_context_tokens": 90000,
     "authored_handoff_min_prompts": 3,
@@ -317,7 +317,7 @@
     "avg_output_tokens": 2500
   },
   "handoff": {
-    "dir": ".gearbox-cc/handoffs",
+    "dir": ".shiftwise/handoffs",
     "require_authored": false,
     "authored_fresh_minutes": 20,
     "max_transcript_bytes": 4000000

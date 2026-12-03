@@ -1,4 +1,4 @@
-# gearbox: analysis, architecture and justifications
+# shiftwise: analysis, architecture and justifications
 
 This document follows the requested steps: (1) analyze the project and the task types, (2) propose the architecture, (3) describe the implementation, (4) list the facts that were checked, the hypotheses and the open doubts.
 
@@ -13,7 +13,7 @@ Reference sources:
 
 ### 1.1 The project
 
-The project description in the request was left as a placeholder (`[décrire le projet, son stack et ses contraintes, à compléter]`) and the repository was empty. **Hypothesis:** the plugin can't hard-code a project description, so it reads one. Each project gets a **profile** (`.claude/gearbox.json`: description, stack, constraints, critical areas, limits). Every routing decision is based on it, and the `setup-profile` skill creates it by analyzing the repository. With no profile, a quick detection (manifests, extensions, tests, CI) stands in, and Claude offers to create the profile.
+The project description in the request was left as a placeholder (`[décrire le projet, son stack et ses contraintes, à compléter]`) and the repository was empty. **Hypothesis:** the plugin can't hard-code a project description, so it reads one. Each project gets a **profile** (`.claude/shiftwise.json`: description, stack, constraints, critical areas, limits). Every routing decision is based on it, and the `setup-profile` skill creates it by analyzing the repository. With no profile, a quick detection (manifests, extensions, tests, CI) stands in, and Claude offers to create the profile.
 
 ### 1.2 Task types and what they need
 
@@ -42,7 +42,7 @@ On top of the type, three cross-cutting signals modulate the level. **Risk**: an
 ```
                  ┌──────────────────────── hooks/hooks.json ────────────────────────┐
  user prompt ──► UserPromptSubmit ─► classify() ─► compare to current model/effort
-                 │                         │            └► [gearbox] recommendation (pause|advise)
+                 │                         │            └► [shiftwise] recommendation (pause|advise)
                  │                         ▼
  Agent call ───► PreToolUse(Agent) ─► classify() + agent bounds ─► updatedInput{model,effort}
                  │                                               └► sub-agent brief
@@ -120,11 +120,11 @@ The automatic document links to the latest written handoff if it's recent (20 mi
 
 | Mode | Mechanism | When to use it |
 |---|---|---|
-| **`gbx`** (autopilot) | `scripts/gbx.py` runs `claude -p --input-format stream-json --output-format stream-json --permission-prompt-tool stdio`, classifies each request, then sends `set_model` / `apply_flag_settings` before passing it on. Tool permissions (`can_use_tool`) are asked in the terminal. | A real, automatic switch of the conversation's model and effort |
+| **`sw`** (autopilot) | `scripts/sw.py` runs `claude -p --input-format stream-json --output-format stream-json --permission-prompt-tool stdio`, classifies each request, then sends `set_model` / `apply_flag_settings` before passing it on. Tool permissions (`can_use_tool`) are asked in the terminal. | A real, automatic switch of the conversation's model and effort |
 | **`delegate`** (default in regular `claude`) | The `UserPromptSubmit` hook tells Claude to run the task through a sub-agent with the `tr:tN` tag; the `PreToolUse(Agent)` hook routes that sub-agent to tier N's model/effort and attaches a handoff brief. | Keeping the full Claude Code interface |
 | `pause` / `advise` | Recommends `/model` + `/effort` to the user | Manual control |
 
-`gbx` switching policy (`autopilot.py`, unit-tested):
+`sw` switching policy (`autopilot.py`, unit-tested):
 - upgrade immediately (quality first);
 - downgrade only after `downgrade_streak` lighter requests **and** a context under `downgrade_max_context_tokens` (the prompt cache is tied to the model and effort);
 - a neutral request ("ok", "thanks") changes nothing;
@@ -134,10 +134,10 @@ The automatic document links to the latest written handoff if it's recent (20 mi
 
 ## 3. Implementation
 
-- `scripts/hook.py`: single entry point for the hooks, **fail-open** (an error is logged to `.gearbox-cc/state/decisions.log.jsonl` and never blocks anything).
-- `scripts/gearbox_core/`: `classify.py` (classifier), `hooks.py` (handlers), `handoff.py` (documents), `transcript.py` (defensive transcript extraction), `config.py` (policy merge), `project.py` (detection), `state.py` (per-session state).
-- `scripts/gbx.py` + `gearbox_core/autopilot.py`: the `gbx` autopilot.
-- `scripts/gearbox.py`: CLI used by the skills (`route`, `status`, `handoff-path`, `detect`, `profile-template`, `handoff-auto`, `install-launcher`).
+- `scripts/hook.py`: single entry point for the hooks, **fail-open** (an error is logged to `.shiftwise/state/decisions.log.jsonl` and never blocks anything).
+- `scripts/shiftwise_core/`: `classify.py` (classifier), `hooks.py` (handlers), `handoff.py` (documents), `transcript.py` (defensive transcript extraction), `config.py` (policy merge), `project.py` (detection), `state.py` (per-session state).
+- `scripts/sw.py` + `shiftwise_core/autopilot.py`: the `sw` autopilot.
+- `scripts/shiftwise.py`: CLI used by the skills (`route`, `status`, `handoff-path`, `detect`, `profile-template`, `handoff-auto`, `install-launcher`).
 - `config/policy.json`: the whole policy as data (tiers, patterns, bounds, thresholds), overridable by the profile.
 - Python 3 standard library only, no dependencies.
 
@@ -149,17 +149,17 @@ The automatic document links to the latest written handoff if it's recent (20 mi
 - `PreToolUse` with `updatedInput.model = "haiku"` on `Agent` → the sub-agent ran on `claude-haiku-5-5`. `updatedInput.effort = "medium"` was applied while the session was at `high` (sub-agent metadata).
 - Aliases: `haiku` → `claude-haiku-5-5`, `sonnet` → `claude-sonnet-5-5`, `opus` → `claude-opus-5-5`.
 - `PreModelSwitch` fires before `/model` with `from_model`, `to_model`, `context_tokens`, `estimated_cache_write_usd`, `transcript_path`. `PostModelSwitch` fires after, and its injected context was read by the new model (Opus opened the handoff document on its own).
-- Full end-to-end scenario: a design prompt on Sonnet → `handoff` skill → written handoff in `.gearbox-cc/handoffs/` → request for `/model opus` + `/effort high` → stop.
+- Full end-to-end scenario: a design prompt on Sonnet → `handoff` skill → written handoff in `.shiftwise/handoffs/` → request for `/model opus` + `/effort high` → stop.
 - The `PreToolUse` input contains the session's effort (`effort.level`); the transcript holds `message.model` and `effort` for each assistant reply.
-- `gbx` autopilot (real scenario): starts on Haiku/medium for a search → design request → handoff written by Haiku → automatic switch to Opus/high (`set_model` + `apply_flag_settings`) → automatic `PreModelSwitch` handoff → Opus reads the documents and answers; "merci" triggers no switch.
-- `delegate` mode (real scenario, regular `claude` on Sonnet): the design request is handed to `gearbox:architect` with `tr:t4` and runs on Opus 5.5 / high, with no intervention.
+- `sw` autopilot (real scenario): starts on Haiku/medium for a search → design request → handoff written by Haiku → automatic switch to Opus/high (`set_model` + `apply_flag_settings`) → automatic `PreModelSwitch` handoff → Opus reads the documents and answers; "merci" triggers no switch.
+- `delegate` mode (real scenario, regular `claude` on Sonnet): the design request is handed to `shiftwise:architect` with `tr:t4` and runs on Opus 5.5 / high, with no intervention.
 - `claude plugin validate` passes. Installation via `claude plugin marketplace add` + `claude plugin install` works.
 
 ### Hypotheses
 - **The project description** is supplied by the profile (the request's placeholder wasn't filled in).
 - **The transcript format** is not a documented API: extraction is defensive, and if the format changes, the handoff documents lose some detail but the hooks keep working.
 - **Classifier thresholds and patterns** (FR/EN) are a reasoned starting point, not a measurement. The doc insists on evaluating on your own workload: adjust `policy.json` or the profile based on `decisions.log.jsonl`.
-- **The `stream-json` control protocol** (`set_model`, `apply_flag_settings`, `can_use_tool`, `interrupt`) is the Agent SDK's. It is used directly here and isn't documented as a stable public API: a Claude Code update may require adapting `gbx.py`.
+- **The `stream-json` control protocol** (`set_model`, `apply_flag_settings`, `can_use_tool`, `interrupt`) is the Agent SDK's. It is used directly here and isn't documented as a stable public API: a Claude Code update may require adapting `sw.py`.
 - `permissionDecision: "allow"` on `Agent` is needed for `updatedInput` to be applied without auto mode refusing it. Launching a sub-agent isn't dangerous in itself: the sub-agent's tools stay subject to the usual permissions.
 
 ### Doubts

@@ -4,7 +4,7 @@
 |---|---|
 | Date | <YYYY-MM-DD HH:MM> |
 | Modèle sortant → entrant | <ex. Sonnet 5.5 / high → Opus 5.5 / high> |
-| Motif du changement | <recommandation gearbox T? « ... », ou demande utilisateur> |
+| Motif du changement | <recommandation shiftwise T? « ... », ou demande utilisateur> |
 
 ## 1. Contexte
 <En 3 à 6 phrases : le projet, la demande de l'utilisateur, les contraintes qui comptent.>

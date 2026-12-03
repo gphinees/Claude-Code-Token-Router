@@ -1,4 +1,4 @@
-"""Per-session state stored in <project>/.gearbox-cc/state/ (git-ignored)."""
+"""Per-session state stored in <project>/.shiftwise/state/ (git-ignored)."""
 import json
 import os
 import time
@@ -7,7 +7,7 @@ from . import config as cfg
 
 
 def base_dir(cwd=None):
-    return os.path.join(cfg.project_dir(cwd), ".gearbox-cc")
+    return os.path.join(cfg.project_dir(cwd), ".shiftwise")
 
 
 def state_dir(cwd=None):

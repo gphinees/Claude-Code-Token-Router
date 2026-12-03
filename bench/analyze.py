@@ -46,7 +46,7 @@ def main():
         by_task_cfg[(r["task"], r["config"])].append(r)
     cfgs = [c for c in ORDER if c in by_cfg]
     tasks = sorted({r["task"] for r in raw})
-    L = ["# Résultats du banc d'essai gearbox", ""]
+    L = ["# Résultats du banc d'essai shiftwise", ""]
     L += ["Runs valides : %d (exclus : %d interrompus par la limite d'usage du compte) · dépense totale du banc : %.2f $ (prix catalogue)"
           % (len(raw), len(limited), sum(r["cost_usd"] or 0 for r in allraw)), ""]
 

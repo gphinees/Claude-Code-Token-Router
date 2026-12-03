@@ -12,7 +12,7 @@ from . import state as st
 from . import transcript as tr
 
 SRC_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".go", ".rs", ".java", ".kt", ".rb", ".php", ".cs", ".swift"}
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", "__pycache__", ".venv", "venv", ".gearbox-cc", ".next", "coverage"}
+SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", "__pycache__", ".venv", "venv", ".shiftwise", ".next", "coverage"}
 DEF_RE = re.compile(r"^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:pub(?:\(\w+\))?\s+)?"
                     r"(?:function|class|interface|type|def|fn|func|struct|enum|trait|impl)\s+([A-Za-z_][\w]*)", re.M)
 TEST_CMD_RE = re.compile(r"\b(pytest|unittest|jest|vitest|mocha|go test|cargo test|npm (?:run )?test|yarn test|pnpm test|"
@@ -22,7 +22,7 @@ PASS_RE = re.compile(r"(\bOK\b|\bpassed\b|\bPASS\b|test result: ok|Tests:\s+\d+ 
 
 
 def tr_dir(cwd=None):
-    d = os.path.join(cfg.project_dir(cwd), ".gearbox-cc")
+    d = os.path.join(cfg.project_dir(cwd), ".shiftwise")
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -60,9 +60,9 @@ def _sources(root, limit=5000):
 
 
 def build_map(cwd=None, max_lines=5000):
-    """Write .gearbox-cc/map.md: one line per source file with its top-level symbols."""
+    """Write .shiftwise/map.md: one line per source file with its top-level symbols."""
     root = cfg.project_dir(cwd)
-    lines = ["# Carte du projet (générée par gearbox — consulter avant d'explorer)", ""]
+    lines = ["# Carte du projet (générée par shiftwise — consulter avant d'explorer)", ""]
     for path in _sources(root):
         try:
             with open(path, encoding="utf-8", errors="ignore") as fh:
@@ -91,7 +91,7 @@ def map_is_stale(cwd=None):
 
 # ----------------------------------------------------------------- persistent memory
 def update_memory(transcript_path, cwd=None, max_entries=60):
-    """Merge decisions found in the transcript into .gearbox-cc/memory.md (dedup, newest last)."""
+    """Merge decisions found in the transcript into .shiftwise/memory.md (dedup, newest last)."""
     facts = tr.summarize(transcript_path, 600000)
     path = os.path.join(tr_dir(cwd), "memory.md")
     existing = []
@@ -105,7 +105,7 @@ def update_memory(transcript_path, cwd=None, max_entries=60):
     entries = ["- " + e for e in existing] + ["- %s — %s" % (day, d) for d in added]
     entries = entries[-max_entries:]
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write("# Mémoire du projet (décisions extraites automatiquement par gearbox)\n\n" + "\n".join(entries) + "\n")
+        fh.write("# Mémoire du projet (décisions extraites automatiquement par shiftwise)\n\n" + "\n".join(entries) + "\n")
     return path, len(added)
 
 

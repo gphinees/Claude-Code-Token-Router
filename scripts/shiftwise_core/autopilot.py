@@ -1,6 +1,6 @@
 """Autopilot decision logic: when to switch the main session's model / effort.
 
-Pure functions (unit-tested); the process driver lives in scripts/gbx.py.
+Pure functions (unit-tested); the process driver lives in scripts/sw.py.
 Rules (quality first, then tokens):
   * upgrade (more capable model, or same model with more effort): switch now;
   * downgrade: only after `downgrade_streak` consecutive prompts that need less,
@@ -87,7 +87,7 @@ def wants_authored_handoff(policy, plan_result, prompts_so_far):
 # ----------------------------------------------------------------- per-project learning
 def _learning_path(cwd=None):
     import os
-    d = os.path.join(cfg.project_dir(cwd), ".gearbox-cc")
+    d = os.path.join(cfg.project_dir(cwd), ".shiftwise")
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, "learning.json")
 

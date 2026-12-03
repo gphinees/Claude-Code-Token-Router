@@ -1,14 +1,14 @@
 {
-  "name": "gearbox",
-  "description": "Gearbox: automatic model & effort shifting for Claude Code.",
+  "name": "shiftwise",
+  "description": "Shiftwise: automatic model & effort shifting for Claude Code.",
   "owner": {
     "name": "gphinees"
   },
   "plugins": [
     {
-      "name": "gearbox",
+      "name": "shiftwise",
       "source": "./",
-      "description": "Gearbox: automatic model & effort shifting for Claude Code."
+      "description": "Shiftwise: automatic model & effort shifting for Claude Code."
     }
   ]
 }

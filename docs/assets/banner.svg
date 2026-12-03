@@ -7,7 +7,7 @@
     <path d="M196 236 L256 176 L316 236" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="226" y="310" width="60" height="26" rx="13" fill="#14B8A6"/>
   </g>
-  <text x="340" y="150" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="96" font-weight="800" fill="#FFFFFF">Gearbox</text>
+  <text x="340" y="150" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="96" font-weight="800" fill="#FFFFFF">Shiftwise</text>
   <text x="344" y="210" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="34" fill="#CBD5E1">Automatic model &amp; effort shifting for Claude Code</text>
   <text x="344" y="262" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#2DD4BF">−88% cost vs Opus · 100% tasks passed · reproducible benchmark</text>
 </svg>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="Gearbox — automatic model & effort shifting for Claude Code" width="100%">
+  <img src="docs/assets/banner.png" alt="Shiftwise — automatic model & effort shifting for Claude Code" width="100%">
 </p>
 
 <p align="center">
@@ -9,9 +9,9 @@
   <a href="docs/BENCHMARK.md"><img src="https://img.shields.io/badge/benchmark-reproducible-0B1020" alt="reproducible benchmark"></a>
 </p>
 
-**Gearbox** starts every Claude Code task on the cheapest model that can do it, checks the result with your own tests, and shifts up to a stronger model only when the tests fail. It sets the effort level the same way.
+**Shiftwise** starts every Claude Code task on the cheapest model that can do it, checks the result with your own tests, and shifts up to a stronger model only when the tests fail. It sets the effort level the same way.
 
-On a benchmark of 17 coding tasks graded by hidden tests, Gearbox cost **0.038 $ per task, against 0.325 $ for Claude Opus 5.5 at high effort (−88 %)**. Every task passed.
+On a benchmark of 17 coding tasks graded by hidden tests, Shiftwise cost **0.038 $ per task, against 0.325 $ for Claude Opus 5.5 at high effort (−88 %)**. Every task passed.
 
 ---
 
@@ -23,12 +23,12 @@ On a benchmark of 17 coding tasks graded by hidden tests, Gearbox cost **0.038 $
 |---|---|---|---|
 | Claude Opus 5.5, high effort | 98 % | 0.325 $ | — |
 | Claude Sonnet 5.5, high effort | 100 % | 0.111 $ | −66 % |
-| **Gearbox, `economy` profile** | **100 %** | **0.038 $** | **−88 %** |
-| Gearbox, `balanced` profile | 95 % | 0.076 $ | −77 % |
+| **Shiftwise, `economy` profile** | **100 %** | **0.038 $** | **−88 %** |
+| Shiftwise, `balanced` profile | 95 % | 0.076 $ | −77 % |
 
-Head-to-head, with the main session on Opus high as their authors recommend, two other routing plugins saved nothing on the same tasks: [better-model](https://www.npmjs.com/package/better-model) cost +15 % and [claude-model-router](https://github.com/jdogresorg/claude-model-router) +3 %. Both route only sub-agents. Gearbox also changes the model of the main session. Full study: [docs/COMPARATIF.md](docs/COMPARATIF.md) (French). How to reproduce it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+Head-to-head, with the main session on Opus high as their authors recommend, two other routing plugins saved nothing on the same tasks: [better-model](https://www.npmjs.com/package/better-model) cost +15 % and [claude-model-router](https://github.com/jdogresorg/claude-model-router) +3 %. Both route only sub-agents. Shiftwise also changes the model of the main session. Full study: [docs/COMPARATIF.md](docs/COMPARATIF.md) (French). How to reproduce it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
-> **What the numbers mean.** The saving is in dollars and usage quota, not raw token count: a cheaper model costs up to 40× less per token, even when it reads slightly more. On this benchmark Haiku 5.5 alone also passed every task. What Gearbox adds on top is the safety net: when your tests fail, it moves to a stronger model and retries on its own.
+> **What the numbers mean.** The saving is in dollars and usage quota, not raw token count: a cheaper model costs up to 40× less per token, even when it reads slightly more. On this benchmark Haiku 5.5 alone also passed every task. What Shiftwise adds on top is the safety net: when your tests fail, it moves to a stronger model and retries on its own.
 
 ## How it works
 
@@ -41,12 +41,12 @@ your request ──► classify (local, 0 tokens) ──► start low: Haiku / S
 ```
 
 - **Routing.** Each request gets a tier, from T0 (trivial) to T6 (frontier), from local rules and your project profile. Uncertain or risky tasks start one gear higher.
-- **Verification.** After a code change, `gbx` runs your test command itself. It costs no tokens.
+- **Verification.** After a code change, `sw` runs your test command itself. It costs no tokens.
 - **Escalation.** Failing tests move the task up one gear: Haiku → Sonnet → Opus → Opus xhigh → Fable. Read-only questions never escalate.
-- **Learning.** Per project and per kind of task, Gearbox starts one gear higher when a kind often needs to climb, and one gear lower after a run of clean first-try passes.
-- **Handoffs.** Before every model change, Gearbox writes a handoff document (context, progress, decisions) that the incoming model reads first.
+- **Learning.** Per project and per kind of task, Shiftwise starts one gear higher when a kind often needs to climb, and one gear lower after a run of clean first-try passes.
+- **Handoffs.** Before every model change, Shiftwise writes a handoff document (context, progress, decisions) that the incoming model reads first.
 - **Sub-agents.** Every `Agent` call gets a model and an effort level. A sub-agent never runs on a model more expensive than the session's unless a failure was verified.
-- **Cache-aware.** Gearbox shifts down only when the expected savings exceed the cost of rewriting the prompt cache, which is the largest line on the bill.
+- **Cache-aware.** Shiftwise shifts down only when the expected savings exceed the cost of rewriting the prompt cache, which is the largest line on the bill.
 - **Output compaction.** Long test, build, git and install logs are cut down to failures and a summary. The exit code is kept, and your permission rules still apply.
 
 ## Install
@@ -55,41 +55,41 @@ Requirements: Claude Code ≥ 2.1.292 and `python3` ≥ 3.8. No other dependenci
 
 ```bash
 claude plugin marketplace add gphinees/Claude-Code-Token-Router
-claude plugin install gearbox@gearbox
+claude plugin install shiftwise@shiftwise
 ```
 
 Then, in Claude Code:
 
 ```
-/gearbox:autopilot       # installs the `gbx` command (~/.local/bin/gbx)
-/gearbox:setup-profile   # optional: describes your project so routing fits it
+/shiftwise:autopilot       # installs the `sw` command (~/.local/bin/sw)
+/shiftwise:setup-profile   # optional: describes your project so routing fits it
 ```
 
 ## Usage
 
 ```bash
-gbx                      # Claude Code on autopilot: model and effort chosen for every request
-gbx --yes-edits          # don't ask before Edit/Write
-gbx -- --resume <id>     # anything after -- is passed to claude
+sw                      # Claude Code on autopilot: model and effort chosen for every request
+sw --yes-edits          # don't ask before Edit/Write
+sw -- --resume <id>     # anything after -- is passed to claude
 ```
 
-Inside a session: `/cost` (real cost against the same work billed at Opus prices), `/status`, `/pin opus high` (pin a model), `/auto` (resume automatic routing), `/quit`. To see cumulative savings for the project: `python3 <plugin>/scripts/gearbox.py report`.
+Inside a session: `/cost` (real cost against the same work billed at Opus prices), `/status`, `/pin opus high` (pin a model), `/auto` (resume automatic routing), `/quit`. To see cumulative savings for the project: `python3 <plugin>/scripts/shiftwise.py report`.
 
-**Plain `claude` with the plugin** also works. Sub-agents are routed, handoffs are written and logs are compacted. But Claude Code doesn't let a plugin change the model of the main conversation, so most of the savings need `gbx`. If you stay in plain `claude`, start it on Sonnet (`claude --model sonnet`).
+**Plain `claude` with the plugin** also works. Sub-agents are routed, handoffs are written and logs are compacted. But Claude Code doesn't let a plugin change the model of the main conversation, so most of the savings need `sw`. If you stay in plain `claude`, start it on Sonnet (`claude --model sonnet`).
 
 | Command | What it does |
 |---|---|
-| `/gearbox:route <task>` | explains the routing decision for a task |
-| `/gearbox:handoff` | writes a handoff document now |
-| `/gearbox:audit` | checks what costs tokens every session (CLAUDE.md, MCP servers) |
-| `/gearbox:setup-profile` | creates the project profile `.claude/gearbox.json` |
-| `/gearbox:autopilot` | installs `gbx` |
+| `/shiftwise:route <task>` | explains the routing decision for a task |
+| `/shiftwise:handoff` | writes a handoff document now |
+| `/shiftwise:audit` | checks what costs tokens every session (CLAUDE.md, MCP servers) |
+| `/shiftwise:setup-profile` | creates the project profile `.claude/shiftwise.json` |
+| `/shiftwise:autopilot` | installs `sw` |
 
 Plugin agents: `scout` (search), `verifier` (runs tests), `implementer` (well-specified changes), `architect` (design), `reviewer` (code review), `deep-solver` (hardest problems).
 
 ## Configuration
 
-Defaults live in [`config/policy.json`](config/policy.json). You can override any key in `.claude/gearbox.json` (per project, under `policy`) or in `~/.claude/gearbox.json`.
+Defaults live in [`config/policy.json`](config/policy.json). You can override any key in `.claude/shiftwise.json` (per project, under `policy`) or in `~/.claude/shiftwise.json`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -100,13 +100,13 @@ Defaults live in [`config/policy.json`](config/policy.json). You can override an
 | `savers.compact_output` | `true` | compact noisy command output |
 | `savers.terse` | `false` | telegraphic answers (no measurable gain on the benchmark) |
 
-You can override routing for a single prompt: `gb:off`, `gb:opus`, `gb:effort=high`, `gb:t4`. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+You can override routing for a single prompt: `sw:off`, `sw:opus`, `sw:effort=high`, `sw:t4`. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Limits, honestly
 
 - The benchmark is ours: self-contained Python tasks, 1 to 3 runs per cell. Differences under ~15 % are noise. [Reproduce it](docs/BENCHMARK.md), or add your own tasks.
 - No task in it makes Haiku fail repeatedly, so the safety net is proven on one case only.
-- `gbx` drives Claude Code through its `stream-json` control protocol, the same one the Agent SDK uses. That protocol isn't a documented public API. If a future version refuses model switches, `gbx` turns routing off and says so.
+- `sw` drives Claude Code through its `stream-json` control protocol, the same one the Agent SDK uses. That protocol isn't a documented public API. If a future version refuses model switches, `sw` turns routing off and says so.
 - The project map, telegraphic answers and output compaction had no measurable effect on this benchmark. Details in [docs/COMPARATIF.md](docs/COMPARATIF.md).
 
 ## Contributing

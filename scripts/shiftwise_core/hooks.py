@@ -16,7 +16,7 @@ from . import savers
 from . import state as st
 from . import transcript as tr
 
-TAG = "[gearbox]"
+TAG = "[shiftwise]"
 
 
 def _ctx(event, text):
@@ -74,16 +74,16 @@ def session_start(data, policy):
         profile_hint = ""
     else:
         desc = proj.one_line(proj.detect(cfg.project_dir(cwd)))
-        profile_hint = (" Aucun profil projet (.claude/gearbox.json) : propose une fois à l'utilisateur "
-                        "/gearbox:setup-profile pour fiabiliser le routage.")
+        profile_hint = (" Aucun profil projet (.claude/shiftwise.json) : propose une fois à l'utilisateur "
+                        "/shiftwise:setup-profile pour fiabiliser le routage.")
     lines = [
         "%s Routage automatique actif (qualité d'abord, puis tokens). Projet : %s.%s" % (TAG, desc, profile_hint),
         "Chaque appel Agent reçoit automatiquement modèle + effort selon la tâche ; ne fixe `model`/`effort` "
-        "toi-même que pour une raison précise liée au projet. Sous-agents dédiés : gearbox:scout (recherche/lecture), "
-        "gearbox:verifier (lancer tests/lint et rapporter), gearbox:implementer (code bien spécifié), "
-        "gearbox:architect (conception, lecture seule), gearbox:reviewer (revue critique), "
-        "gearbox:deep-solver (problème très difficile ou très long). Le modèle de la session principale ne peut être "
-        "changé que par l'utilisateur (/model, /effort) : suis les recommandations [gearbox] quand elles apparaissent.",
+        "toi-même que pour une raison précise liée au projet. Sous-agents dédiés : shiftwise:scout (recherche/lecture), "
+        "shiftwise:verifier (lancer tests/lint et rapporter), shiftwise:implementer (code bien spécifié), "
+        "shiftwise:architect (conception, lecture seule), shiftwise:reviewer (revue critique), "
+        "shiftwise:deep-solver (problème très difficile ou très long). Le modèle de la session principale ne peut être "
+        "changé que par l'utilisateur (/model, /effort) : suis les recommandations [shiftwise] quand elles apparaissent.",
     ]
     sv = policy.get("savers", {})
     big = sv.get("project_map", True) and sum(1 for _ in savers._sources(cfg.project_dir(cwd), limit=sv.get("map_min_files", 300))) >= sv.get("map_min_files", 300)
@@ -91,7 +91,7 @@ def session_start(data, policy):
         try:
             if savers.map_is_stale(cwd):
                 savers.build_map(cwd)
-            lines.append("Carte du projet (une ligne par fichier : fonctions, classes, numéros de ligne) : .gearbox-cc/map.md. "
+            lines.append("Carte du projet (une ligne par fichier : fonctions, classes, numéros de ligne) : .shiftwise/map.md. "
                          "Pour localiser du code, cherche d'abord dedans avec Grep (mots-clés du sujet) au lieu d'explorer le dépôt ; "
                          "ne la lis pas en entier. Ouvre ensuite directement le fichier à la bonne ligne.")
         except OSError:
@@ -99,7 +99,7 @@ def session_start(data, policy):
     if sv.get("memory", True):
         mem = savers.memory_tail(cwd)
         if mem:
-            lines.append("Mémoire du projet (décisions des sessions précédentes, complète dans .gearbox-cc/memory.md) :\n" + mem)
+            lines.append("Mémoire du projet (décisions des sessions précédentes, complète dans .shiftwise/memory.md) :\n" + mem)
     if sv.get("terse", False):
         lines.append("Style télégraphique (prose seulement ; code, commandes et messages d'erreur restent exacts et complets) : "
                      "pas de politesse, de préambule, de reformulation ni de récapitulatif ; phrases courtes sans articles inutiles, "
@@ -144,8 +144,8 @@ def user_prompt(data, policy):
                             "current_model": cur_model, "current_effort": cur_effort,
                             "reasons": d["reasons"]}, cwd)
 
-    if os.environ.get("GEARBOX_DRIVER") == "1":
-        # gbx autopilot already switched model/effort before sending this prompt.
+    if os.environ.get("SHIFTWISE_DRIVER") == "1":
+        # sw autopilot already switched model/effort before sending this prompt.
         st.save(state, cwd)
         return None
 
@@ -173,7 +173,7 @@ def user_prompt(data, policy):
                 cond = ("" if cur_rank is not None else
                         "Modèle actuel inconnu du plugin : si tu es déjà %s ou plus capable, ignore ce qui suit et traite la demande ; sinon, " % _label(policy, d["model"]))
                 body = cond + ("Qualité prioritaire : AVANT de commencer, (1) rédige la passation avec le skill "
-                        "gearbox:handoff (court si la session vient de commencer), (2) demande à l'utilisateur "
+                        "shiftwise:handoff (court si la session vient de commencer), (2) demande à l'utilisateur "
                         "d'exécuter %s puis d'écrire « continue », et arrête ton tour là. Même si la passation échoue, ne fais pas "
                         "le travail sur le modèle actuel, sauf si l'utilisateur dit vouloir rester dessus (alors fais-le "
                         "normalement). Un document de passation automatique sera de toute façon écrit au moment du /model." % cmd)
@@ -192,15 +192,15 @@ def user_prompt(data, policy):
         if mode == "delegate" and ms.get("delegate_down", False):
             # Head-to-head benchmark: in regular claude the main model is ~100 % of the bill, so cheaper
             # work must leave the main session to save anything.
-            agent = ("gearbox:scout" if d["kind"] == "explore" else
-                     "gearbox:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
+            agent = ("shiftwise:scout" if d["kind"] == "explore" else
+                     "shiftwise:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
             parts.append("Mode économie : ne fais pas cette tâche toi-même. Délègue-la entièrement via l'outil Agent "
                          "(subagent_type %s) avec un brief autonome (objectif, fichiers, contraintes, critère de fin, "
                          "lancer les tests s'il y en a) terminé par `tr:t%d` ; le hook l'exécutera sur %s / %s. "
                          "Ensuite, réponds en une ou deux phrases à partir de son rapport. Si le sous-agent échoue, "
                          "reprends la tâche toi-même." % (agent, d["tier"], _label(policy, d["model"]), d["effort"]))
         elif d["tier"] <= ms.get("delegate_hint_max_tier", 1):
-            agent = "gearbox:verifier" if d["kind"] == "tests" else "gearbox:scout"
+            agent = "shiftwise:verifier" if d["kind"] == "tests" else "shiftwise:scout"
             parts.append("Tâche légère : si elle demande plusieurs lectures ou recherches, délègue-la à %s (Haiku) "
                          "au lieu de la faire ici." % agent)
         dg = ms.get("downgrade", {})
@@ -223,11 +223,11 @@ def user_prompt(data, policy):
 def _delegate_text(policy, d, unknown_model):
     """Autonomous mode inside the normal TUI: run the task through a sub-agent at the right level."""
     if d["tier"] >= 6:
-        agent = "gearbox:deep-solver"
+        agent = "shiftwise:deep-solver"
     elif d["kind"] == "review":
-        agent = "gearbox:reviewer"
+        agent = "shiftwise:reviewer"
     elif d["kind"] == "design":
-        agent = "gearbox:architect (conception, lecture seule ; puis implémente via general-purpose si on te demande aussi le code)"
+        agent = "shiftwise:architect (conception, lecture seule ; puis implémente via general-purpose si on te demande aussi le code)"
     else:
         agent = "general-purpose"
     cond = ("Modèle actuel inconnu du plugin : si tu es déjà %s ou plus capable avec un effort suffisant, ignore ce qui suit. "
@@ -242,8 +242,8 @@ def _delegate_text(policy, d, unknown_model):
 
 
 def _delegate_unknown_text(policy, d):
-    agent = ("gearbox:scout" if d["kind"] == "explore" else
-             "gearbox:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
+    agent = ("shiftwise:scout" if d["kind"] == "explore" else
+             "shiftwise:implementer" if d["kind"] in ("tests", "docs", "routine-code") else "general-purpose")
     return ("Modèle recommandé : %s / %s. Le plugin ne connaît pas encore ton modèle ; toi oui. "
             "(a) Si tu es un modèle PLUS cher que %s : mode économie, ne fais pas la tâche toi-même, délègue-la "
             "entièrement via l'outil Agent (subagent_type %s) avec un brief autonome (objectif, fichiers, contraintes, "
@@ -344,7 +344,7 @@ def pre_model_switch(data, policy):
     recommended = cfg.model_rank(policy, last.get("model")) == cfg.model_rank(policy, data.get("to_model"))
     reason = "changement demandé (%s)" % (data.get("source") or "?")
     if recommended:
-        reason += " — conforme à la recommandation gearbox (T%s « %s »)" % (last.get("tier"), last.get("tier_name"))
+        reason += " — conforme à la recommandation shiftwise (T%s « %s »)" % (last.get("tier"), last.get("tier_name"))
     extra = None
     if data.get("estimated_cache_write_usd") is not None:
         extra = "_Coût estimé de réécriture du cache au changement : %.4f $ (%s tokens de contexte)._" % (
@@ -363,7 +363,7 @@ def pre_model_switch(data, policy):
             "hookEventName": "PreModelSwitch",
             "permissionDecision": "ask",
             "permissionDecisionReason": ("%s Passation automatique écrite (%s), mais aucune passation rédigée récente. "
-                                         "Confirmer quand même, ou annuler et demander « /gearbox:handoff »."
+                                         "Confirmer quand même, ou annuler et demander « /shiftwise:handoff »."
                                          % (TAG, os.path.relpath(path, cfg.project_dir(cwd)))),
         }}
     return None
