@@ -1,13 +1,23 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
-  "name": "token-router",
-  "displayName": "Token Router",
-  "version": "1.0.0",
-  "description": "Choisit automatiquement le modèle et le niveau d'effort adaptés à chaque tâche (qualité d'abord, puis tokens), route les sous-agents, et écrit un document de passation avant chaque changement de modèle.",
+  "name": "gearbox",
+  "displayName": "Gearbox",
+  "version": "1.6.0",
+  "description": "Automatic model & effort shifting for Claude Code: starts every task on the cheapest capable model, verifies with your tests and shifts up only when they fail. Measured: -88% cost vs Opus at equal quality.",
   "author": {
     "name": "gphinees"
   },
   "repository": "https://github.com/gphinees/Claude-Code-Token-Router",
   "license": "MIT",
-  "keywords": ["model-routing", "effort", "subagents", "handoff", "cost", "tokens"]
+  "keywords": [
+    "claude-code",
+    "model-routing",
+    "effort",
+    "cost",
+    "tokens",
+    "subagents",
+    "autopilot",
+    "benchmark"
+  ],
+  "icon": "./.claude-plugin/icon.png"
 }

@@ -45,7 +45,7 @@ def main():
     lines = sys.stdin.read().splitlines()
     out, note = compact(lines)
     if note:
-        print("[token-router] sortie compactée : " + note)
+        print("[gearbox] sortie compactée : " + note)
     print("\n".join(out))
 
 

@@ -1,4 +1,4 @@
-# Reproduce the token-router benchmark
+# Reproduce the gearbox benchmark
 
 Everything needed is in `bench/`. Each run is a real Claude Code session; quality is checked by **hidden tests** the model never sees (`bench/hidden/`), and cost comes from Claude Code's own `total_cost_usd` (list prices).
 
@@ -18,7 +18,7 @@ Every grader was checked in both directions: it fails on the starting code and p
 # Fixed models (no plugin)
 python3 bench/run.py --configs haiku-medium,sonnet-high,opus-high --tasks all --reps 3
 
-# token-router, full autopilot (routing + local test verification + automatic escalation)
+# gearbox, full autopilot (routing + local test verification + automatic escalation)
 python3 bench/run.py --configs autopilot-economy,autopilot-balanced --tasks all --reps 3
 
 # Competitors (main session on Opus high), after fetching them into a folder:

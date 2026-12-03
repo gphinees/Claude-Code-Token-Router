@@ -20,8 +20,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from token_router import classify as clf  # noqa: E402
-from token_router import config as cfg  # noqa: E402
+from gearbox_core import classify as clf  # noqa: E402
+from gearbox_core import config as cfg  # noqa: E402
 
 CONFIGS = {
     # name: (model, effort, plugin_loaded)   model None = chosen by the classifier
@@ -31,7 +31,7 @@ CONFIGS = {
     "opus-high": ("opus", "high", False),
     "opus-xhigh": ("opus", "xhigh", False),
     "fable-high": ("fable", "high", False),
-    "routed": (None, None, True),            # = tr-claude for a one-request session
+    "routed": (None, None, True),            # = gbx for a one-request session
     "routed-escalate": (None, None, True),
     "routed-aggressive": (None, None, True),  # escalate, but everything up to T4 starts on Haiku
     "escalate-v12": (None, None, True),       # escalate + sub-agents capped at the session model
@@ -42,8 +42,8 @@ CONFIGS = {
     "claude-model-router": ("opus", "high", False),
     "opus-high+plugin": ("opus", "high", True),
     "opus-high+plugin-v13": ("opus", "high", True),
-    "opus-high+plugin-v13b": ("opus", "high", True),  # + first-prompt fix (model unknown -> both instructions)   # same, with delegate-down (whole cheap tasks leave Opus)        # token-router in regular claude, same main model as competitors
-    # Full tr-claude runs (routing + local test verification + automatic escalation), v1.5
+    "opus-high+plugin-v13b": ("opus", "high", True),  # + first-prompt fix (model unknown -> both instructions)   # same, with delegate-down (whole cheap tasks leave Opus)        # gearbox in regular claude, same main model as competitors
+    # Full gbx runs (routing + local test verification + automatic escalation), v1.5
     "autopilot-economy": (None, None, True),
     "autopilot-balanced": (None, None, True),
     "autopilot-economy+caveman": (None, None, True),
@@ -112,9 +112,9 @@ def run_autopilot(config, task, rep, budget, workroot):
     shutil.copytree(FIXTURE, work, dirs_exist_ok=True)
     subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
     summary = os.path.join(workroot, "sum-%s-%s-%d.json" % (config, task["id"], rep))
-    env = dict(os.environ, TR_CLAUDE_SUMMARY=summary, TOKEN_ROUTER_PROFILE=profile, TOKEN_ROUTER_SAVERS=savers_env)
-    env.pop("TOKEN_ROUTER_DRIVER", None)
-    cmd = [sys.executable, os.path.join(ROOT, "scripts", "tr_claude.py"), "--yes-edits", "--",
+    env = dict(os.environ, GBX_SUMMARY=summary, GEARBOX_PROFILE=profile, GEARBOX_SAVERS=savers_env)
+    env.pop("GEARBOX_DRIVER", None)
+    cmd = [sys.executable, os.path.join(ROOT, "scripts", "gbx.py"), "--yes-edits", "--",
            "--plugin-dir", ROOT, "--allowedTools", *SAFE_TOOLS, "Bash(bash -o pipefail -c:*)", "--max-budget-usd", str(budget)]
     t0 = time.time()
     try:
@@ -161,7 +161,7 @@ def run_one(config, task, rep, budget, workroot):
     if plugin:
         cmd += ["--plugin-dir", ROOT]
     env = dict(os.environ)
-    env.pop("TOKEN_ROUTER_DRIVER", None)
+    env.pop("GEARBOX_DRIVER", None)
     t0 = time.time()
     try:
         p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=1200, stdin=subprocess.DEVNULL, env=env)

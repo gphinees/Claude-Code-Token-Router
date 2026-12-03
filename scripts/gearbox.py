@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""token-router CLI, used by the plugin's skills (through Bash) and by humans.
+"""gearbox CLI, used by the plugin's skills (through Bash) and by humans.
 
-  tr.py route "<task text>"       explain the routing decision for a task
-  tr.py status                    current session: model, effort, last decisions
-  tr.py handoff-path              path for a new authored handoff + auto draft facts
-  tr.py handoff-auto              write an automatic handoff now
-  tr.py detect                    cheap stack detection (JSON)
-  tr.py profile-template          print the project profile template
-  tr.py install-launcher [dir]    install the `tr-claude` autopilot launcher (default ~/.local/bin)
+  gearbox.py route "<task text>"       explain the routing decision for a task
+  gearbox.py status                    current session: model, effort, last decisions
+  gearbox.py handoff-path              path for a new authored handoff + auto draft facts
+  gearbox.py handoff-auto              write an automatic handoff now
+  gearbox.py detect                    cheap stack detection (JSON)
+  gearbox.py profile-template          print the project profile template
+  gearbox.py install-launcher [dir]    install the `gbx` autopilot launcher (default ~/.local/bin)
 """
 import json
 import os
@@ -15,12 +15,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from token_router import classify as clf  # noqa: E402
-from token_router import config as cfg  # noqa: E402
-from token_router import handoff as ho  # noqa: E402
-from token_router import project as proj  # noqa: E402
-from token_router import state as st  # noqa: E402
-from token_router import transcript as tr  # noqa: E402
+from gearbox_core import classify as clf  # noqa: E402
+from gearbox_core import config as cfg  # noqa: E402
+from gearbox_core import handoff as ho  # noqa: E402
+from gearbox_core import project as proj  # noqa: E402
+from gearbox_core import state as st  # noqa: E402
+from gearbox_core import transcript as tr  # noqa: E402
 
 
 def cmd_route(args, policy):
@@ -101,15 +101,15 @@ def cmd_detect(_args, _policy):
 
 
 def cmd_install_launcher(args, _policy):
-    """Write an executable `tr-claude` wrapper (default ~/.local/bin) pointing at this plugin copy."""
+    """Write an executable `gbx` wrapper (default ~/.local/bin) pointing at this plugin copy."""
     target_dir = os.path.expanduser(args[0]) if args else os.path.join(os.path.expanduser("~"), ".local", "bin")
     os.makedirs(target_dir, exist_ok=True)
-    script = os.path.join(cfg.PLUGIN_ROOT, "scripts", "tr_claude.py")
+    script = os.path.join(cfg.PLUGIN_ROOT, "scripts", "gbx.py")
     if os.name == "nt":
-        path = os.path.join(target_dir, "tr-claude.cmd")
+        path = os.path.join(target_dir, "gbx.cmd")
         content = '@echo off\r\npython "%s" %%*\r\n' % script
     else:
-        path = os.path.join(target_dir, "tr-claude")
+        path = os.path.join(target_dir, "gbx")
         content = '#!/bin/sh\nexec python3 "%s" "$@"\n' % script
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(content)
@@ -121,17 +121,17 @@ def cmd_install_launcher(args, _policy):
 
 
 def cmd_profile_template(_args, _policy):
-    print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "token-router.json"), encoding="utf-8").read())
+    print(open(os.path.join(cfg.PLUGIN_ROOT, "templates", "gearbox.json"), encoding="utf-8").read())
 
 
 def cmd_map(_args, _policy):
-    from token_router import savers
+    from gearbox_core import savers
     path, n = savers.build_map()
     print("Carte écrite : %s (%d fichiers)" % (os.path.relpath(path, cfg.project_dir()), n))
 
 
 def cmd_audit(_args, _policy):
-    from token_router import savers
+    from gearbox_core import savers
     r = savers.audit()
     for f in r["files"]:
         print("CLAUDE.md : %s (~%d tokens par session)" % (f["path"], f["tokens_est"]))
@@ -142,17 +142,17 @@ def cmd_audit(_args, _policy):
 
 
 def cmd_memory(_args, _policy):
-    from token_router import savers
+    from gearbox_core import savers
     print(savers.memory_tail(n=30, max_chars=6000) or "(mémoire vide)")
 
 
 def cmd_report(_args, _policy):
-    """Cumulated real savings of tr-claude sessions in this project (from .token-router/state)."""
+    """Cumulated real savings of gbx sessions in this project (from .gearbox-cc/state)."""
     log = os.path.join(st.state_dir(), "decisions.log.jsonl")
     rows = [json.loads(l) for l in open(log, encoding="utf-8")] if os.path.exists(log) else []
     rows = [r for r in rows if r.get("event") == "session-cost"]
     if not rows:
-        print("Aucune session tr-claude enregistrée dans ce projet.")
+        print("Aucune session gbx enregistrée dans ce projet.")
         return
     real = sum(r["cost_usd"] for r in rows)
     opus = sum(r["opus_equivalent_usd"] for r in rows)

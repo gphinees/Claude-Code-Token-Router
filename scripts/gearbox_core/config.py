@@ -2,8 +2,8 @@
 
 Lookup order (later wins):
   1. <plugin>/config/policy.json            (defaults, grounded in the docs)
-  2. ~/.claude/token-router.json            (user preferences, optional)
-  3. <project>/.claude/token-router.json    (project profile, optional)
+  2. ~/.claude/gearbox.json            (user preferences, optional)
+  3. <project>/.claude/gearbox.json    (project profile, optional)
 """
 import copy
 import json
@@ -11,7 +11,7 @@ import os
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_POLICY = os.path.join(PLUGIN_ROOT, "config", "policy.json")
-PROFILE_NAME = "token-router.json"
+PROFILE_NAME = "gearbox.json"
 
 
 def deep_merge(base, override):
@@ -50,7 +50,7 @@ def load_policy(cwd=None):
     if profile:
         policy = deep_merge(policy, profile.get("policy", {}))
         policy["_profile"] = profile
-    prof = os.environ.get("TOKEN_ROUTER_PROFILE") or policy.get("profile")
+    prof = os.environ.get("GEARBOX_PROFILE") or policy.get("profile")
     if prof == "auto":
         root = project_dir(cwd)
         has_tests = any(os.path.isdir(os.path.join(root, t)) for t in ("tests", "test", "__tests__", "spec"))
@@ -58,11 +58,11 @@ def load_policy(cwd=None):
     policy["_active_profile"] = prof
     if prof in policy.get("profiles", {}):
         policy = deep_merge(policy, policy["profiles"][prof])
-    if os.environ.get("TOKEN_ROUTER_SAVERS"):  # e.g. "terse,compact_output" (bench / quick opt-in)
-        for name in os.environ["TOKEN_ROUTER_SAVERS"].split(","):
+    if os.environ.get("GEARBOX_SAVERS"):  # e.g. "terse,compact_output" (bench / quick opt-in)
+        for name in os.environ["GEARBOX_SAVERS"].split(","):
             policy.setdefault("savers", {})[name.strip()] = True
-    if os.environ.get("TOKEN_ROUTER_STRATEGY"):
-        policy["strategy"] = os.environ["TOKEN_ROUTER_STRATEGY"]
+    if os.environ.get("GEARBOX_STRATEGY"):
+        policy["strategy"] = os.environ["GEARBOX_STRATEGY"]
     return policy
 
 

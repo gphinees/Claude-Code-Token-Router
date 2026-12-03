@@ -6,20 +6,20 @@ import sys
 import tempfile
 import unittest
 
-os.environ["TOKEN_ROUTER_STRATEGY"] = "quality"  # ladder tests; escalate strategy tested separately
+os.environ["GEARBOX_STRATEGY"] = "quality"  # ladder tests; escalate strategy tested separately
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from token_router import autopilot as ap  # noqa: E402
-from token_router import classify as clf  # noqa: E402
-from token_router import config as cfg  # noqa: E402
+from gearbox_core import autopilot as ap  # noqa: E402
+from gearbox_core import classify as clf  # noqa: E402
+from gearbox_core import config as cfg  # noqa: E402
 
-HOOK = os.path.join(ROOT, "scripts", "tr_hook.py")
+HOOK = os.path.join(ROOT, "scripts", "hook.py")
 
 
 def run_hook(payload, project, **extra_env):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=project, **extra_env)
-    env.pop("TOKEN_ROUTER_DRIVER", None) if "TOKEN_ROUTER_DRIVER" not in extra_env else None
+    env.pop("GEARBOX_DRIVER", None) if "GEARBOX_DRIVER" not in extra_env else None
     env.pop("CLAUDE_CODE_EFFORT_LEVEL", None)
     env.pop("ANTHROPIC_MODEL", None)
     out = subprocess.run([sys.executable, HOOK], input=json.dumps(payload), capture_output=True,
@@ -157,12 +157,12 @@ class HookTests(unittest.TestCase):
     def test_session_start_context(self):
         out = run_hook(dict(self.base, hook_event_name="SessionStart", source="startup"), self.project)
         ctx = out["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("token-router:scout", ctx)
+        self.assertIn("gearbox:scout", ctx)
         self.assertIn("setup-profile", ctx)
 
     def set_profile(self, policy):
         os.makedirs(os.path.join(self.project, ".claude"), exist_ok=True)
-        with open(os.path.join(self.project, ".claude", "token-router.json"), "w") as fh:
+        with open(os.path.join(self.project, ".claude", "gearbox.json"), "w") as fh:
             json.dump({"policy": policy}, fh)
 
     def test_upgrade_delegates_autonomously_by_default(self):
@@ -179,7 +179,7 @@ class HookTests(unittest.TestCase):
 
     def test_driver_mode_is_silent(self):
         out = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
-                            prompt="Conçois l'architecture du module de facturation"), self.project, TOKEN_ROUTER_DRIVER="1")
+                            prompt="Conçois l'architecture du module de facturation"), self.project, GEARBOX_DRIVER="1")
         self.assertIsNone(out)
 
     def test_delegated_brief_tag_routes_subagent(self):
@@ -193,7 +193,7 @@ class HookTests(unittest.TestCase):
                             prompt="Conçois l'architecture du module de facturation"), self.project)
         ctx = out["hookSpecificOutput"]["additionalContext"]
         self.assertIn("/model opus", ctx)
-        self.assertIn("token-router:handoff", ctx)
+        self.assertIn("gearbox:handoff", ctx)
         # not repeated on the next similar prompt
         out2 = run_hook(dict(self.base, hook_event_name="UserPromptSubmit",
                              prompt="Conçois l'architecture du module de facturation, version 2"), self.project)
@@ -225,11 +225,11 @@ class HookTests(unittest.TestCase):
         self.assertEqual((new["model"], new["effort"]), ("haiku", "medium"))
         self.assertEqual(new["subagent_type"], "Explore")
         self.assertIn("Contexte de passation", new["prompt"])
-        hdir = os.path.join(self.project, ".token-router", "handoffs")
+        hdir = os.path.join(self.project, ".gearbox-cc", "handoffs")
         self.assertTrue(any("subagent-Explore" in f for f in os.listdir(hdir)))
 
     def test_plugin_agent_bounds(self):
-        ti = {"description": "Search", "prompt": "Find where the security checks live", "subagent_type": "token-router:scout"}
+        ti = {"description": "Search", "prompt": "Find where the security checks live", "subagent_type": "gearbox:scout"}
         new = run_hook(dict(self.base, hook_event_name="PreToolUse", tool_name="Agent", tool_input=ti), self.project)["hookSpecificOutput"]["updatedInput"]
         self.assertEqual(new["model"], "sonnet")  # tier 1 + max_escalation 1 despite the risk floor 4
 
@@ -250,7 +250,7 @@ class HookTests(unittest.TestCase):
                        to_model="claude-opus-5-5", requested_model="opus", source="command",
                        context_tokens=20010, estimated_cache_write_usd=0.1)
         self.assertIsNone(run_hook(payload, self.project))
-        hdir = os.path.join(self.project, ".token-router", "handoffs")
+        hdir = os.path.join(self.project, ".gearbox-cc", "handoffs")
         docs = [f for f in os.listdir(hdir) if f.endswith("-switch.md")]
         self.assertEqual(len(docs), 1)
         with open(os.path.join(hdir, docs[0]), encoding="utf-8") as fh:
@@ -263,7 +263,7 @@ class HookTests(unittest.TestCase):
 
     def test_require_authored_asks(self):
         os.makedirs(os.path.join(self.project, ".claude"), exist_ok=True)
-        with open(os.path.join(self.project, ".claude", "token-router.json"), "w") as fh:
+        with open(os.path.join(self.project, ".claude", "gearbox.json"), "w") as fh:
             json.dump({"policy": {"handoff": {"require_authored": True}}}, fh)
         out = run_hook(dict(self.base, hook_event_name="PreModelSwitch", from_model="claude-sonnet-5-5",
                             to_model="claude-opus-5-5", source="command"), self.project)
@@ -298,7 +298,7 @@ class SaversAndEscalationTests(unittest.TestCase):
         self.assertEqual(clf.next_rung(p, 1), 2)
 
     def test_test_result_and_compaction(self):
-        from token_router import savers, state as st
+        from gearbox_core import savers, state as st
         data = {"session_id": "s", "cwd": self.tmp.name, "hook_event_name": "PostToolUse",
                 "tool_input": {"command": "python3 -m pytest -q"}, "tool_response": {"stdout": "1 failed, 3 passed"}}
         self.assertTrue(savers.record_test_result(data, self.tmp.name))
@@ -308,7 +308,7 @@ class SaversAndEscalationTests(unittest.TestCase):
         self.assertIsNone(savers.compact_command("pytest -q | tail", "/c.py"))
 
     def test_map_and_memory(self):
-        from token_router import savers
+        from gearbox_core import savers
         with open(os.path.join(self.tmp.name, "a.py"), "w") as fh:
             fh.write("def f(x):\n    return x\n\nclass K:\n    def m(self):\n        pass\n")
         path, n = savers.build_map(self.tmp.name)

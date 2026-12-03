@@ -19,7 +19,7 @@ from . import transcript as tr
 
 
 def handoff_dir(policy, cwd=None):
-    d = os.path.join(cfg.project_dir(cwd), policy.get("handoff", {}).get("dir", ".token-router/handoffs"))
+    d = os.path.join(cfg.project_dir(cwd), policy.get("handoff", {}).get("dir", ".gearbox-cc/handoffs"))
     os.makedirs(d, exist_ok=True)
     return d
 

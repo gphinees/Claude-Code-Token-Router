@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Multi-turn scenario: one conversation of 5 requests on the fixture.
 
-Compares tr-claude (automatic main-session switches) with fixed-model sessions.
+Compares gbx (automatic main-session switches) with fixed-model sessions.
 Measures total cost, switches, and grades the cumulative result (t04, t05, t07).
   python3 bench/scenario.py --modes autopilot,opus-high,sonnet-high --reps 2
 """
@@ -54,8 +54,8 @@ def run_fixed(model, effort, work):
 
 def run_autopilot(work):
     summary = os.path.join(work, ".tr-summary.json")
-    env = dict(os.environ, TR_CLAUDE_SUMMARY=summary)
-    cmd = [sys.executable, os.path.join(ROOT, "scripts", "tr_claude.py"), "--yes-edits", "--",
+    env = dict(os.environ, GBX_SUMMARY=summary)
+    cmd = [sys.executable, os.path.join(ROOT, "scripts", "gbx.py"), "--yes-edits", "--",
            "--plugin-dir", ROOT, "--allowedTools", *bench.SAFE_TOOLS, "--max-budget-usd", "8"]
     subprocess.run(cmd, cwd=work, input="\n".join(SEQUENCE) + "\n", text=True, capture_output=True, env=env, timeout=3000)
     with open(summary, encoding="utf-8") as fh:
@@ -81,7 +81,7 @@ def main():
                     m, e = mode.split("-")
                     res = run_fixed(m, e, work)
                 grades = {t: bench.grade(TASKS[t], work, "")[0] for t in GRADED}
-                handoffs = sorted(os.listdir(os.path.join(work, ".token-router", "handoffs"))) if os.path.isdir(os.path.join(work, ".token-router", "handoffs")) else []
+                handoffs = sorted(os.listdir(os.path.join(work, ".gearbox-cc", "handoffs"))) if os.path.isdir(os.path.join(work, ".gearbox-cc", "handoffs")) else []
                 rec = dict(mode=mode, rep=rep, grades=grades, passed=sum(grades.values()), handoffs=handoffs, **res)
                 out.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 out.flush()
