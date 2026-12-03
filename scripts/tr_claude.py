@@ -63,6 +63,7 @@ class Driver:
         self.session_id = None
         self.prompts_sent = 0
         self._streamed = False
+        self.limited = False
         self.protocol_ok = True
         self.switches = []
         self.last_result = {}
@@ -119,6 +120,9 @@ class Driver:
                 self.on_assistant(ev)
             elif kind == "result":
                 self.last_result = ev
+                if ev.get("is_error") and "limit" in str(ev.get("result", "")).lower():
+                    self.limited = True
+                    say("  ! limite d'usage du compte atteinte : pas de vérification ni de montée automatique.", RED)
                 cost = ev.get("total_cost_usd")
                 say("  ─ fin du tour · %s / %s · coût cumulé %s" % (self.model, self.effort,
                                                                      "%.4f $" % cost if cost is not None else "?"))
@@ -255,7 +259,8 @@ class Driver:
     def verify(self):
         """Run the project's tests locally after a code-change turn (0 model tokens). Returns failure output or None."""
         ap_cfg = self.policy.get("autopilot", {})
-        if not ap_cfg.get("verify", True) or getattr(self, "last_kind", "") in ("explore",) or not self.session_id:
+        if (not ap_cfg.get("verify", True) or getattr(self, "last_kind", "") in ("explore",) or not self.session_id
+                or self.limited):
             return None
         cmd = ap_cfg.get("test_command") or savers.detect_test_command(os.getcwd())
         if not cmd:

@@ -34,7 +34,8 @@ def pct(a, b):
 def main():
     allraw = load(os.environ.get("BENCH_RAW", "raw.jsonl"))
     # runs cut short by the account usage limit are measurement failures, not model failures
-    limited = [r for r in allraw if "limit" in (r.get("result_head") or "").lower() and r.get("is_error")]
+    limited = [r for r in allraw if ("limit" in (r.get("result_head") or "").lower() and r.get("is_error"))
+               or "hit your" in (r.get("result_head") or "").lower()]
     raw = [r for r in allraw if r not in limited and (not r.get("is_error") or r.get("cost_usd"))]
     if os.environ.get("BENCH_EXCLUDE_TASKS"):
         raw = [r for r in raw if r["task"] not in os.environ["BENCH_EXCLUDE_TASKS"].split(",")]
