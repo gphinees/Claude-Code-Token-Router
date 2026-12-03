@@ -65,6 +65,19 @@ In the session: `/status`, `/cost` (real cost vs the same work at Opus price), `
 
 How it works: `tr-claude` runs `claude` in `stream-json` mode and, before each request, classifies it, then sends the `set_model` and `apply_flag_settings` (`effortLevel`) control requests, the mechanism the Agent SDK uses. Upgrades are immediate; downgrades wait for 2 consecutive light requests and a context under 90k tokens (a switch rewrites the prompt cache).
 
+## v1.5 final result
+
+Full `tr-claude` autopilot (routing + local tests + automatic escalation), 17 tasks checked by hidden tests:
+
+| Configuration | Success | Cost / task |
+|---|---|---|
+| Opus 5.5 high | 98 % | 0.325 $ |
+| Sonnet 5.5 high | 100 % | 0.111 $ |
+| **tr-claude `economy` (default when the project has tests)** | **100 %** | **0.038 $ (−88 %)** |
+| tr-claude `balanced` | 95 % | 0.076 $ (−77 %) |
+
+Details and limits: [docs/COMPARATIF.md](docs/COMPARATIF.md). Reproduce: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 ## Measured savings and token savers (v1.2)
 
 Profile: `"policy": {"profile": "economy" | "balanced" | "quality"}` in `.claude/token-router.json` (or `TOKEN_ROUTER_PROFILE`). Comparison with other token-saving tools: [docs/COMPARATIF.md](docs/COMPARATIF.md).

@@ -2,6 +2,24 @@
 
 Date : décembre 2026. Mesures token-router : `bench/` (12 tâches de code vérifiées par tests cachés, plus 2 dépôts réels pour l'exploration). Chiffres des autres outils : leurs propres annonces et des analyses tierces (sources en bas).
 
+## 0. Résultat final v1.5 (pilote `tr-claude` complet : routage + tests locaux + montée automatique)
+
+17 tâches (12 courtes, 3 longues et ambiguës, 2 difficiles vérifiées contre SQLite et dateutil), tests cachés.
+
+| Configuration | Réussite | Coût moyen / tâche | Tâches difficiles (H1, H2) |
+|---|---|---|---|
+| Opus 5.5 high seul | 41/42 (98 %) | 0,325 $ | 1,734 $ |
+| Sonnet 5.5 high seul | 43/43 (100 %) | 0,111 $ | 0,228 $ |
+| Haiku 5.5 seul | 45/45 (100 %) | 0,037 $ | 0,260 $ |
+| **tr-claude `economy`** | **21/21 (100 %)** | **0,038 $ (−88 % vs Opus)** | **0,064 $** |
+| tr-claude `balanced` | 20/21 (95 %) | 0,076 $ (−77 %) | 0,123 $ |
+
+Lecture honnête :
+- **Face à Opus high : −88 % de coût, avec une réussite égale ou supérieure.** Face à Sonnet : −66 %.
+- **Face à « Haiku tout le temps » : même coût et même qualité sur ce banc.** La valeur ajoutée du profil `economy` est le **filet de sécurité**. Sur L3 (bug décrit vaguement), les tests locaux ont échoué et le pilote est passé seul de Haiku à Sonnet, qui a réussi. Sans ce filet, « Haiku tout le temps » n'aurait pas eu de deuxième chance.
+- Opus n'a jamais fait mieux que les modèles moins chers sur ce banc, et il coûte jusqu'à 1,73 $ par tâche difficile.
+- Limite : le banc ne contient toujours aucune tâche où Haiku échoue de façon répétée. La valeur du filet de sécurité est donc démontrée sur un seul cas (L3).
+
 ## 1. Où part vraiment l'argent (mesuré sur nos 300+ exécutions)
 
 | Composant | Part des **tokens** | Part du **coût** |
