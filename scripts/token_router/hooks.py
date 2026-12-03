@@ -101,8 +101,10 @@ def session_start(data, policy):
         if mem:
             lines.append("Mémoire du projet (décisions des sessions précédentes, complète dans .token-router/memory.md) :\n" + mem)
     if sv.get("terse", False):
-        lines.append("Style économe : réponses courtes et directes, pas de préambule ni de récapitulatif de ce que tu viens de faire, "
-                     "pas de reformulation de la demande ; code et faits d'abord. Développe seulement si l'utilisateur le demande.")
+        lines.append("Style télégraphique (prose seulement ; code, commandes et messages d'erreur restent exacts et complets) : "
+                     "pas de politesse, de préambule, de reformulation ni de récapitulatif ; phrases courtes sans articles inutiles, "
+                     "listes plutôt que paragraphes ; 1 à 3 lignes pour une réponse simple ; ne décris pas ce que tu vas faire, fais-le. "
+                     "Développe uniquement si l'utilisateur le demande.")
     if data.get("source") in ("resume", "compact"):
         latest = ho.latest_authored(policy, cwd) or ho.latest_any(policy, cwd)
         if latest:
@@ -396,11 +398,17 @@ def pre_tool(data, policy):
         return pre_agent(data, policy)
     if tool == "Bash" and policy.get("savers", {}).get("compact_output", True):
         ti = dict(data.get("tool_input") or {})
-        wrapped = savers.compact_command(ti.get("command", ""), os.path.join(cfg.PLUGIN_ROOT, "scripts", "tr_compact.py"))
+        original = ti.get("command", "")
+        wrapped = savers.compact_command(original, os.path.join(cfg.PLUGIN_ROOT, "scripts", "tr_compact.py"))
         if wrapped:
             ti["command"] = wrapped
-            # no permissionDecision: the normal permission rules still apply to the command
-            return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": ti}}
+            out = {"hookEventName": "PreToolUse", "updatedInput": ti}
+            # Allow the wrapped command only when the original one was already allowed by the user's rules
+            # (or permissions are bypassed); otherwise the normal permission prompt applies.
+            if data.get("permission_mode") == "bypassPermissions" or savers.user_allows(original, data.get("cwd")):
+                out["permissionDecision"] = "allow"
+                out["permissionDecisionReason"] = "%s sortie compactée de « %s » (commande déjà autorisée)" % (TAG, original[:60])
+            return {"hookSpecificOutput": out}
     return None
 
 

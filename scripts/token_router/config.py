@@ -58,6 +58,9 @@ def load_policy(cwd=None):
     policy["_active_profile"] = prof
     if prof in policy.get("profiles", {}):
         policy = deep_merge(policy, policy["profiles"][prof])
+    if os.environ.get("TOKEN_ROUTER_SAVERS"):  # e.g. "terse,compact_output" (bench / quick opt-in)
+        for name in os.environ["TOKEN_ROUTER_SAVERS"].split(","):
+            policy.setdefault("savers", {})[name.strip()] = True
     if os.environ.get("TOKEN_ROUTER_STRATEGY"):
         policy["strategy"] = os.environ["TOKEN_ROUTER_STRATEGY"]
     return policy

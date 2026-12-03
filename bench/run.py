@@ -46,6 +46,9 @@ CONFIGS = {
     # Full tr-claude runs (routing + local test verification + automatic escalation), v1.5
     "autopilot-economy": (None, None, True),
     "autopilot-balanced": (None, None, True),
+    "autopilot-economy+caveman": (None, None, True),
+    "autopilot-economy+rtk": (None, None, True),
+    "autopilot-economy+both": (None, None, True),
     "haiku-medium+plugin": ("haiku", "medium", True),   # same model, plugin savers on (map, memory, concise)
     "sonnet-high+plugin": ("sonnet", "high", True),
     "sonnet-high+plugin-v14": ("sonnet", "high", True),  # after the cap/delegation conflict fix
@@ -103,15 +106,16 @@ def grade(task, workdir, output):
 
 
 def run_autopilot(config, task, rep, budget, workroot):
-    profile = config.split("-", 1)[1]
+    profile, _, extra = config.split("-", 1)[1].partition("+")
+    savers_env = {"caveman": "terse", "rtk": "compact_output", "both": "terse,compact_output"}.get(extra, "")
     work = tempfile.mkdtemp(prefix="%s-%s-%d-" % (config, task["id"], rep), dir=workroot)
     shutil.copytree(FIXTURE, work, dirs_exist_ok=True)
     subprocess.run("git init -q && git add -A && git -c user.name=b -c user.email=b@b commit -qm init", shell=True, cwd=work)
     summary = os.path.join(workroot, "sum-%s-%s-%d.json" % (config, task["id"], rep))
-    env = dict(os.environ, TR_CLAUDE_SUMMARY=summary, TOKEN_ROUTER_PROFILE=profile)
+    env = dict(os.environ, TR_CLAUDE_SUMMARY=summary, TOKEN_ROUTER_PROFILE=profile, TOKEN_ROUTER_SAVERS=savers_env)
     env.pop("TOKEN_ROUTER_DRIVER", None)
     cmd = [sys.executable, os.path.join(ROOT, "scripts", "tr_claude.py"), "--yes-edits", "--",
-           "--plugin-dir", ROOT, "--allowedTools", *SAFE_TOOLS, "--max-budget-usd", str(budget)]
+           "--plugin-dir", ROOT, "--allowedTools", *SAFE_TOOLS, "Bash(bash -o pipefail -c:*)", "--max-budget-usd", str(budget)]
     t0 = time.time()
     try:
         p = subprocess.run(cmd, cwd=work, input=task["prompt"].replace("\n", " ") + "\n", text=True,

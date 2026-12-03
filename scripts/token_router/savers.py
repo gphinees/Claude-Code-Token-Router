@@ -136,11 +136,45 @@ def record_test_result(data, cwd=None):
 
 
 # ----------------------------------------------------------------- noisy output compaction
+NOISY_RE = re.compile(TEST_CMD_RE.pattern[:-3] + r"|git (log|diff|show|status)|(npm|yarn|pnpm|pip3?|poetry|uv) (install|add|i)\b|"
+                      r"\bmake\b|cargo (build|check|clippy)|\btsc\b|webpack|vite build|docker build|ls -[a-zA-Z]*R|\bfind \S|\btree\b)\b")
+
+
 def compact_command(cmd, compactor):
-    """Wrap a test command so only failures + summary reach the context (exit code preserved)."""
-    if not TEST_CMD_RE.search(cmd) or "|" in cmd or "tr_compact" in cmd or cmd.strip().endswith("&"):
+    """RTK-style: wrap a noisy command so only the useful part of its output reaches the context.
+    The exit code is preserved (pipefail). Skipped for pipes, redirections, heredocs and background jobs."""
+    c = cmd.strip()
+    if (not NOISY_RE.search(c) or any(x in c for x in ("|", ">", "<<", "tr_compact")) or c.endswith("&")):
         return None
-    return "bash -o pipefail -c %s" % shlex.quote("(%s) 2>&1 | python3 %s" % (cmd, shlex.quote(compactor)))
+    return "bash -o pipefail -c %s" % shlex.quote("(%s) 2>&1 | python3 %s" % (c, shlex.quote(compactor)))
+
+
+def user_allows(cmd, cwd=None):
+    """True if the user's own permission rules already allow this Bash command (so the wrapped
+    command can be allowed without widening anything)."""
+    root = cfg.project_dir(cwd)
+    rules = []
+    for path in (os.path.join(root, ".claude", "settings.local.json"), os.path.join(root, ".claude", "settings.json"),
+                 os.path.join(os.path.expanduser("~"), ".claude", "settings.json")):
+        try:
+            rules += (json.load(open(path, encoding="utf-8")).get("permissions") or {}).get("allow") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+    c = cmd.strip()
+    for r in rules:
+        if r == "Bash":
+            return True
+        m = re.match(r"^Bash\((.*)\)$", r or "")
+        if not m:
+            continue
+        pat = m.group(1)
+        if pat.endswith(":*") and c.startswith(pat[:-2]):
+            return True
+        if pat.endswith(" *") and c.startswith(pat[:-1]):
+            return True
+        if pat == c:
+            return True
+    return False
 
 
 # ----------------------------------------------------------------- audit
