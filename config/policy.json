@@ -323,11 +323,11 @@
     "max_transcript_bytes": 4000000
   },
   "savers": {
-    "_doc": "Local token savers (0 model tokens): project_map (index file instead of exploration), memory (decisions kept across sessions), terse (concise answers, 'caveman'-style), compact_output (test logs reduced to failures + summary). compact_output is off by default: the rewritten command no longer matches Bash(...) allow rules, which can cause permission prompts. Measured on psf/requests (37 files): map+concise injections cost more than they saved (+16 % Sonnet, +300 % Haiku), so the map is only built for repos with >= map_min_files source files and the concise rule is off by default. Re-measured on django/django (2 943 files): map still costs more (+30 % Sonnet, +20 % Haiku, same accuracy) because Grep already finds code efficiently -> project_map off by default (opt-in).",
+    "_doc": "Local token savers (0 model tokens): project_map (index file instead of exploration), memory (decisions kept across sessions), terse (concise answers, 'caveman'-style), compact_output (test logs reduced to failures + summary). compact_output is off by default: the rewritten command no longer matches Bash(...) allow rules, which can cause permission prompts. Measured on psf/requests (37 files): map+concise injections cost more than they saved (+16 % Sonnet, +300 % Haiku), so the map is only built for repos with >= map_min_files source files and the concise rule is off by default. Re-measured on django/django (2 943 files): map still costs more (+30 % Sonnet, +20 % Haiku, same accuracy) because Grep already finds code efficiently -> project_map off by default (opt-in). v1.6 measurement (full autopilot, 17 tasks): median effect of command-output compression and of the telegraphic style ~0 % on cost and tokens (our tasks produce little output); compression kept ON (17/17, safe: exit code preserved, only auto-allowed when the original command already is), telegraphic style OFF (16/17, no gain).",
     "project_map": false,
     "memory": true,
     "terse": false,
-    "compact_output": false,
+    "compact_output": true,
     "map_min_files": 300
   },
   "profile": "auto",

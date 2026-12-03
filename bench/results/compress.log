@@ -1,0 +1,69 @@
+autopilot-economy+caveman t02  auto   economy  PASS  $0.009  7.5s  
+autopilot-economy+caveman t01  auto   economy  PASS  $0.010  8.9s  PASS
+autopilot-economy+caveman t03  auto   economy  PASS  $0.010  9.3s  PASS
+autopilot-economy+caveman t04  auto   economy  PASS  $0.010  9.5s  PASS
+autopilot-economy+caveman t05  auto   economy  PASS  $0.005  12.3s  PASS
+autopilot-economy+caveman t08  auto   economy  PASS  $0.004  10.3s  PASS
+autopilot-economy+caveman t07  auto   economy  PASS  $0.005  13.4s  PASS
+autopilot-economy+caveman t06  auto   economy  PASS  $0.009  29.0s  PASS
+autopilot-economy+caveman t10  auto   economy  PASS  $0.007  25.4s  PASS
+autopilot-economy+caveman t09  auto   economy  PASS  $0.011  34.5s  PASS
+autopilot-economy+caveman t12  auto   economy  PASS  $0.010  35.7s  PASS
+autopilot-economy+caveman L1  auto   economy  PASS  $0.011  37.1s  PASS
+autopilot-economy+caveman L2  auto   economy  PASS  $0.010  33.3s  PASS
+autopilot-economy+caveman L3  auto   economy  FAIL  $0.242  28.3s  FAIL: country codes must be case-insensitive
+autopilot-economy+rtk t01  auto   economy  PASS  $0.004  8.9s  PASS
+autopilot-economy+caveman t11  auto   economy  PASS  $0.021  94.4s  PASS
+autopilot-economy+rtk t02  auto   economy  PASS  $0.003  6.3s  
+autopilot-economy+rtk t04  auto   economy  PASS  $0.004  10.0s  PASS
+autopilot-economy+rtk t03  auto   economy  PASS  $0.005  12.9s  PASS
+autopilot-economy+rtk t05  auto   economy  PASS  $0.005  14.8s  PASS
+autopilot-economy+caveman H2  auto   economy  PASS  $0.014  56.9s  PASS
+autopilot-economy+rtk t06  auto   economy  PASS  $0.008  22.5s  PASS
+autopilot-economy+rtk t08  auto   economy  PASS  $0.005  12.9s  PASS
+autopilot-economy+rtk t07  auto   economy  PASS  $0.005  15.6s  PASS
+autopilot-economy+rtk t10  auto   economy  PASS  $0.008  27.2s  PASS
+autopilot-economy+rtk t09  auto   economy  PASS  $0.012  42.8s  PASS
+autopilot-economy+rtk L1  auto   economy  PASS  $0.009  32.1s  PASS
+autopilot-economy+rtk t12  auto   economy  PASS  $0.012  47.4s  PASS
+autopilot-economy+rtk L2  auto   economy  PASS  $0.010  33.7s  PASS
+autopilot-economy+rtk t11  auto   economy  PASS  $0.026  111.8s  PASS
+autopilot-economy+rtk L3  auto   economy  PASS  $0.195  56.9s  PASS
+autopilot-economy+both t01  auto   economy  PASS  $0.004  8.6s  PASS
+autopilot-economy+both t02  auto   economy  PASS  $0.003  6.2s  
+autopilot-economy+both t03  auto   economy  PASS  $0.004  8.9s  PASS
+autopilot-economy+both t04  auto   economy  PASS  $0.004  10.3s  PASS
+autopilot-economy+rtk H2  auto   economy  PASS  $0.014  62.7s  PASS
+autopilot-economy+both t05  auto   economy  PASS  $0.006  13.2s  PASS
+autopilot-economy+both t07  auto   economy  PASS  $0.004  13.9s  PASS
+autopilot-economy+both t06  auto   economy  PASS  $0.010  30.7s  PASS
+autopilot-economy+both t08  auto   economy  PASS  $0.006  15.1s  PASS
+autopilot-economy+both t10  auto   economy  PASS  $0.007  23.0s  PASS
+autopilot-economy+both t09  auto   economy  PASS  $0.012  39.6s  PASS
+autopilot-economy+caveman H1  auto   economy  PASS  $0.250  353.6s  PASS
+autopilot-economy+both t12  auto   economy  PASS  $0.010  33.5s  PASS
+autopilot-economy+both L2  auto   economy  PASS  $0.011  37.3s  PASS
+autopilot-economy+both L1  auto   economy  PASS  $0.012  39.7s  PASS
+autopilot-economy+both t11  auto   economy  PASS  $0.021  93.2s  PASS
+autopilot-economy+rtk H1  auto   economy  PASS  $0.046  233.6s  PASS
+autopilot-economy t01  auto   economy  PASS  $0.004  8.3s  PASS
+autopilot-economy t02  auto   economy  PASS  $0.003  6.9s  
+autopilot-economy+both L3  auto   economy  PASS  $0.152  37.7s  PASS
+autopilot-economy t03  auto   economy  PASS  $0.004  9.1s  PASS
+autopilot-economy t04  auto   economy  PASS  $0.004  9.2s  PASS
+autopilot-economy t05  auto   economy  PASS  $0.005  13.7s  PASS
+autopilot-economy+both H2  auto   economy  PASS  $0.012  55.7s  PASS
+autopilot-economy t06  auto   economy  PASS  $0.008  27.4s  PASS
+autopilot-economy t07  auto   economy  PASS  $0.005  17.4s  PASS
+autopilot-economy t08  auto   economy  PASS  $0.005  14.3s  PASS
+autopilot-economy t09  auto   economy  PASS  $0.010  36.6s  PASS
+autopilot-economy t10  auto   economy  PASS  $0.009  39.2s  PASS
+autopilot-economy t12  auto   economy  PASS  $0.009  35.0s  PASS
+autopilot-economy L1  auto   economy  PASS  $0.012  41.8s  PASS
+autopilot-economy t11  auto   economy  PASS  $0.020  84.6s  PASS
+autopilot-economy L2  auto   economy  PASS  $0.012  45.3s  PASS
+autopilot-economy L3  auto   economy  PASS  $0.188  50.2s  PASS
+autopilot-economy H2  auto   economy  PASS  $0.016  65.2s  PASS
+autopilot-economy+both H1  auto   economy  PASS  $0.446  256.3s  PASS
+autopilot-economy H1  auto   economy  PASS  $1.019  789.7s  PASS
+TOTAL $3.07 for 68 runs

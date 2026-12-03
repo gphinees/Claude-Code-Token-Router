@@ -20,6 +20,21 @@ Lecture honnête :
 - Opus n'a jamais fait mieux que les modèles moins chers sur ce banc, et il coûte jusqu'à 1,73 $ par tâche difficile.
 - Limite : le banc ne contient toujours aucune tâche où Haiku échoue de façon répétée. La valeur du filet de sécurité est donc démontrée sur un seul cas (L3).
 
+## 0 bis. Compresseurs intégrés (façon RTK et Caveman), mesurés (v1.6)
+
+Pilote complet `economy`, 17 tâches, même campagne, comparaison tâche par tâche :
+
+| Variante | Réussite | Effet médian sur le coût | Effet médian sur les tokens |
+|---|---|---|---|
+| Sans compresseur | 17/17 | — | — |
+| + sorties de commandes compactées (façon RTK) | 17/17 | −2 % | 0 % |
+| + réponses télégraphiques (façon Caveman) | 16/17 | +2 % | −1 % |
+| + les deux | 17/17 | 0 % | 0 % |
+
+Les totaux semblaient montrer −46 à −72 %, mais l'écart venait d'une seule tâche (H1, 1,02 $ dans la référence à cause d'une montée en gamme). C'est du bruit, pas l'effet des compresseurs.
+
+**Conclusion : sur ce banc, les compresseurs n'apportent rien de mesurable**, car nos tâches produisent peu de sorties et des réponses courtes. Les gains de 60 à 90 % qu'annoncent RTK et Caveman ne peuvent apparaître que sur des projets à longs logs et à longues réponses. Réglages retenus : compression des sorties **activée par défaut** (sans risque et utile sur les projets bavards), style télégraphique **désactivé** (aucun gain mesuré, et le seul échec de la campagne).
+
 ## 1. Où part vraiment l'argent (mesuré sur nos 300+ exécutions)
 
 | Composant | Part des **tokens** | Part du **coût** |
