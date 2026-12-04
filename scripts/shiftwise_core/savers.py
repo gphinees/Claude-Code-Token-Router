@@ -219,30 +219,8 @@ def audit(cwd=None):
 
 # ----------------------------------------------------------------- local verification (0 model tokens)
 def detect_test_command(root):
-    """Best-effort test command for the project, or None."""
-    import json as _json
-    import shutil
-    pkg = os.path.join(root, "package.json")
-    if os.path.exists(pkg):
-        try:
-            if (_json.load(open(pkg, encoding="utf-8")).get("scripts") or {}).get("test"):
-                return "npm test --silent"
-        except (OSError, ValueError):
-            pass
-    if os.path.exists(os.path.join(root, "go.mod")) and shutil.which("go"):
-        return "go test ./..."
-    if os.path.exists(os.path.join(root, "Cargo.toml")) and shutil.which("cargo"):
-        return "cargo test -q"
-    for d in ("tests", "test"):
-        if os.path.isdir(os.path.join(root, d)) and any(f.endswith(".py") for f in os.listdir(os.path.join(root, d))):
-            try:
-                import importlib.util
-                if importlib.util.find_spec("pytest"):
-                    return "python3 -m pytest -q -x"
-            except ImportError:
-                pass
-            return "python3 -m unittest discover -s %s -t ." % d
-    return None
+    from . import project
+    return project.detect_test_command(root)
 
 
 def run_tests(root, command, timeout=600):
@@ -254,3 +232,23 @@ def run_tests(root, command, timeout=600):
         return False, "tests: timeout after %ds" % timeout
     out = (r.stdout + r.stderr).strip().splitlines()
     return r.returncode == 0, "\n".join(out[-30:])
+
+
+def test_progress(output):
+    """(passed, total) from test output, or None. Recognises an explicit `SHIFTWISE_PROGRESS a/b` (or
+    `progress: a/b`) line printed by a custom check, pytest, unittest and jest summaries."""
+    if not output:
+        return None
+    m = re.search(r"(?:SHIFTWISE_PROGRESS|progress)[:=\s]+(\d+)\s*/\s*(\d+)", output, re.I)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    f = re.search(r"(\d+) failed", output)
+    p = re.search(r"(\d+) passed", output)
+    if f or p:
+        passed, failed = int(p.group(1)) if p else 0, int(f.group(1)) if f else 0
+        return passed, passed + failed
+    ran = re.search(r"Ran (\d+) tests?", output)
+    if ran:
+        bad = sum(int(x) for x in re.findall(r"(?:failures|errors)=(\d+)", output))
+        return int(ran.group(1)) - bad, int(ran.group(1))
+    return None

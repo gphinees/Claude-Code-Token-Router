@@ -156,8 +156,11 @@ def cmd_report(_args, _policy):
         return
     real = sum(r["cost_usd"] for r in rows)
     opus = sum(r["opus_equivalent_usd"] for r in rows)
-    print("Sessions : %d · coût réel %.3f $ · au prix d'Opus %.3f $ · économie %.0f %%" % (len(rows), real, opus, 100 * (1 - real / opus) if opus else 0))
-    print("(estimation : mêmes tokens facturés au tarif Opus 5.5 ; Opus aurait pu en consommer un peu moins)")
+    lo = 0.65 * opus
+    print("Sessions : %d · coût réel %.3f $ · estimation sur Opus %.3f à %.3f $ · économie estimée %.0f à %.0f %%" % (
+        len(rows), real, lo, opus, 100 * (1 - real / lo) if lo else 0, 100 * (1 - real / opus) if opus else 0))
+    print("(fourchette, pas une mesure : mêmes tokens au tarif Opus 5.5, et jusqu'à −35 % de tokens pour Opus comme mesuré sur le banc."
+          " Comparaison A/B réelle : rejouer le même lot avec bench/run.py.)")
 
 
 COMMANDS = {

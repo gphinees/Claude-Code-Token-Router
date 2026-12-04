@@ -335,3 +335,46 @@ class LearningTests(unittest.TestCase):
             for _ in range(6):
                 ap.record_outcome("design", 4, 4, True, d)
             self.assertEqual(ap.learned_start(p, "design", 4, d)[0], 2)
+
+
+class RealProjectFeedbackTests(unittest.TestCase):
+    """Regressions from the first real-project report (Odoo CRM, lot 14)."""
+
+    def test_referenced_file_drives_classification(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "LOT-14.md"), "w") as fh:
+                fh.write("Refonte du modèle de données, migration des données en production, droits d'accès.")
+            p = cfg.load_policy(d)
+            p["strategy"] = "escalate"
+            dd = clf.classify_task("Lis LOT-14.md et exécute-le", p, d)
+            self.assertGreaterEqual(dd["tier"], 4)
+            self.assertTrue(any("LOT-14.md" in r for r in dd["reasons"]))
+
+    def test_vague_prompt_not_lowered(self):
+        p = cfg.load_policy("/x")
+        p["strategy"] = "escalate"
+        self.assertEqual(clf.classify("Peux-tu t'occuper du ticket 4521 concernant les rapports mensuels", p)["tier"], 3)
+
+    def test_test_detection_and_auto_profile(self):
+        from shiftwise_core import project
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "addons", "crm", "tests"))
+            open(os.path.join(d, "addons", "crm", "__manifest__.py"), "w").close()
+            open(os.path.join(d, "addons", "crm", "tests", "test_a.py"), "w").close()
+            self.assertTrue(project.has_tests(d))
+            self.assertIsNone(project.detect_test_command(d))
+            os.environ.pop("SHIFTWISE_PROFILE", None)
+            self.assertEqual(cfg.load_policy(d)["_active_profile"], "quality")
+            with open(os.path.join(d, "Makefile"), "w") as fh:
+                fh.write("test:\n\tpython -m pytest\n")
+            self.assertEqual(project.detect_test_command(d), "make test")
+            self.assertEqual(cfg.load_policy(d)["_active_profile"], "economy")
+
+    def test_progress_parsing(self):
+        from shiftwise_core import savers
+        self.assertEqual(savers.test_progress("SHIFTWISE_PROGRESS 7/9"), (7, 9))
+        self.assertEqual(savers.test_progress("2 failed, 18 passed"), (18, 20))
+        self.assertIsNone(savers.test_progress("boom"))
+
+    def test_profile_template_exists(self):
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "templates", "shiftwise.json")))

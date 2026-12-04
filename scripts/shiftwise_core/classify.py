@@ -118,7 +118,7 @@ def classify(text, policy, previous_tier=None, context="main", failed=False):
 
     # 3b. strategy "escalate" (default, from the benchmark): start low, climb only on verified failure
     needed_tier = tier_id
-    if policy.get("strategy", "escalate") == "escalate":
+    if policy.get("strategy", "escalate") == "escalate" and confidence != "low":  # vague request: no lowering
         start = int(policy.get("start_tiers", {}).get(str(tier_id), tier_id))
         if start < tier_id:
             reasons.append("stratégie escalade : départ T%d (besoin estimé T%d), montée seulement si échec vérifié" % (start, tier_id))
@@ -195,3 +195,51 @@ def effort_rank(effort):
         return EFFORTS.index((effort or "").lower())
     except ValueError:
         return None
+
+
+# ----------------------------------------------------------------- referenced files ("Lis X.md et exécute-le")
+# Only task/instruction documents: source files named in a prompt are what to modify, and their code would
+# mislead the classifier (found in a real run: "add a field to inventory.py" started on Opus).
+FILE_REF_RE = re.compile(r"[\w./\\-]+\.(?:md|markdown|txt|rst|org)\b", re.I)
+
+
+def referenced_text(prompt, root, max_bytes=20000, max_files=3):
+    """Content of project files named in the prompt (first max_bytes each), with their names and sizes."""
+    import os
+    out = []
+    if not root:
+        return "", []
+    seen = []
+    for ref in FILE_REF_RE.findall(prompt or ""):
+        path = ref if os.path.isabs(ref) else os.path.join(root, ref)
+        path = os.path.normpath(path)
+        if path in seen or not os.path.isfile(path) or not path.startswith(os.path.normpath(root)):
+            continue
+        seen.append(path)
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                out.append(fh.read(max_bytes))
+        except OSError:
+            continue
+        if len(seen) >= max_files:
+            break
+    return "\n".join(out), [(os.path.relpath(p, root), os.path.getsize(p)) for p in seen]
+
+
+def classify_task(prompt, policy, root=None, previous_tier=None, context="main", failed=False):
+    """classify() + the content of files the prompt points to. The prompt alone can hide the real task
+    ("Lis PROMPT-14.md et exécute-le" launching a data-model migration): take the more demanding of the two."""
+    d = classify(prompt, policy, previous_tier=previous_tier, context=context, failed=failed)
+    if d.get("off") or d.get("forced_model") or d.get("forced_effort") or any("tr:t" in r or "sw:t" in r for r in d.get("reasons", [])):
+        return d
+    extra, files = referenced_text(prompt, root)
+    if not extra:
+        return d
+    df = classify(extra, policy, previous_tier=previous_tier, context=context, failed=failed)
+    if df.get("off"):
+        return d
+    names = ", ".join("%s (%d Ko)" % (n, max(1, s // 1024)) for n, s in files)
+    if df["tier"] > d["tier"] or d.get("neutral") or d["kind"] == "explore":
+        df = dict(df, neutral=False, reasons=["tâche lue dans %s" % names] + df["reasons"])
+        return df
+    return dict(d, reasons=d["reasons"] + ["fichier(s) cité(s) lus : %s" % names])

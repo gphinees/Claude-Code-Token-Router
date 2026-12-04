@@ -126,7 +126,7 @@ def user_prompt(data, policy):
     lt = state.get("last_test") or {}
     failed = bool(lt.get("failed")) and lt.get("ts", 0) > state.get("last_prompt_ts", 0)
     state["last_prompt_ts"] = __import__("time").time()
-    d = clf.classify(prompt, policy, previous_tier=state.get("last_tier"), failed=failed)
+    d = clf.classify_task(prompt, policy, cfg.project_dir(cwd), previous_tier=state.get("last_tier"), failed=failed)
     if d.get("off") or d.get("neutral"):
         st.save(state, cwd)
         return None

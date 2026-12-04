@@ -2,6 +2,16 @@
 
 Measured numbers come from the benchmark in `bench/` (see [docs/BENCHMARK.md](docs/BENCHMARK.md)).
 
+## 1.7.0: real-project feedback (Odoo CRM, lot 14)
+- Fixed: `profile-template` / `setup-profile` crashed (missing `templates/shiftwise.json`).
+- Prompts that point to a file ("Read LOT-14.md and do it") are classified from that file's content. Vague prompts no longer start on the lowest gear.
+- No verification, no low start: the `auto` profile chooses `economy` only when a test command is configured or detected, and `quality` otherwise.
+- Test detection: nested tests (Odoo `addons/*/tests`), `make test`, Django `manage.py test`, `test*.sh`, pytest config. Odoo detected in `detect`.
+- `sw`: non-interactive mode (`-p`, `--prompt-file`), final JSON report (`--json`, `--summary-file`), finds `claude` outside the PATH (`SW_CLAUDE_BIN`).
+- "Finish" turn on the same model before escalating when most checks pass (`finish_ratio`, `SHIFTWISE_PROGRESS a/b`).
+- `/cost` and `report` show a range instead of a single Opus-price figure. Shorter log lines.
+- Docs: plugin scope (user vs project), non-interactive use, custom test commands.
+
 ## 1.6.0: Shiftwise
 - Renamed from *token-router*: plugin `shiftwise`, terminal command `sw`, local data in `.shiftwise/`, prompt overrides `sw:*` (`tr:*` still accepted).
 - Built-in command-output compaction (RTK-style; tests, git, installs, builds) is on by default. It is auto-allowed only when the original command already is. Telegraphic answers (Caveman-style) are available but off: neither showed a measurable effect on the benchmark.

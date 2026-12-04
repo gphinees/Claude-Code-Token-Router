@@ -9,7 +9,7 @@ Runs `claude` in stream-json mode and, before each of your requests:
      writes the automatic handoff document before the switch takes effect,
   4. sends the request. Tool permissions are asked here, in the terminal.
 
-Usage: sw [--model M] [--effort E] [--yes-edits | --allow-all] [-- extra claude args]
+Usage: sw [--model M] [--effort E] [--yes-edits | --allow-all] [-p PROMPT | --prompt-file F] [--json] [-- extra claude args]
 In-session commands: /status, /cost, /pin <model> [effort], /auto, /quit (other /commands go to Claude).
 """
 import argparse
@@ -40,9 +40,29 @@ READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "LS", "TodoWrite", "TaskCreate", "Tas
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
 
+JSON_MODE = False
+
+
 def say(msg, color=DIM):
-    sys.stdout.write("%s%s%s\n" % (color, msg, RST))
-    sys.stdout.flush()
+    out = sys.stderr if JSON_MODE else sys.stdout  # --json: stdout carries only the final JSON report
+    out.write("%s%s%s\n" % (color, msg, RST))
+    out.flush()
+
+
+def find_claude():
+    """claude may not be on PATH (WSL `bash -c`, cron, CI): try the usual install locations too."""
+    cand = [os.environ.get("SW_CLAUDE_BIN"), shutil.which("claude")]
+    home = os.path.expanduser("~")
+    cand += [os.path.join(home, ".local", "bin", "claude"), os.path.join(home, ".claude", "local", "claude"),
+             os.path.join(home, ".npm-global", "bin", "claude"), "/usr/local/bin/claude", "/opt/homebrew/bin/claude"]
+    for c in cand:
+        if c and os.path.isfile(c) and os.access(c, os.X_OK):
+            return c
+    try:
+        out = subprocess.run(["bash", "-lc", "command -v claude"], capture_output=True, text=True, timeout=10).stdout.strip()
+        return out or None
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 class Driver:
@@ -64,13 +84,19 @@ class Driver:
         self.prompts_sent = 0
         self._streamed = False
         self.limited = False
+        self.queue = None
+        if args.prompt or args.prompt_file:
+            self.queue = list(args.prompt or [])
+            if args.prompt_file:
+                with open(args.prompt_file, encoding="utf-8") as fh:
+                    self.queue.append(fh.read().strip())
         self.protocol_ok = True
         self.switches = []
         self.last_result = {}
 
     # ------------------------------------------------------------------ process
     def start(self, model, effort):
-        claude = shutil.which("claude")
+        claude = find_claude()
         if not claude:
             sys.exit("claude introuvable dans le PATH")
         cmd = [claude, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -190,7 +216,7 @@ class Driver:
         return "%s / %s" % (self.policy["models"].get(alias, {}).get("label", alias), effort)
 
     def route(self, prompt):
-        d = clf.classify(prompt, self.policy, previous_tier=self.last_tier)
+        d = clf.classify_task(prompt, self.policy, os.getcwd(), previous_tier=self.last_tier)
         d = self.apply_learning(d)
         if not d.get("neutral") and not d.get("off"):
             self.last_kind = d.get("kind")
@@ -269,20 +295,39 @@ class Driver:
         s = st.load(self.session_id, os.getcwd())
         s["last_test"] = {"failed": not ok, "ts": __import__("time").time(), "cmd": cmd, "by": "sw"}
         st.save(s, os.getcwd())
-        say("  ✓ tests locaux OK (%s)" % cmd if ok else "  ✗ tests locaux en échec (%s)" % cmd, CYAN if ok else YEL)
+        short = cmd if len(cmd) <= 40 else cmd[:37] + "…"
+        self.last_verification = {"command": cmd, "passed": ok}
+        say("  ✓ tests locaux OK (%s)" % short if ok else "  ✗ tests locaux en échec (%s)" % short, CYAN if ok else YEL)
         return None if ok else out
 
     def auto_escalate(self):
         """Verified failure (tests still failing at the end of the turn) -> next rung, retry automatically."""
         limit = int(self.policy.get("autopilot", {}).get("max_auto_escalations", 2))
         failure = self.verify()
-        for _ in range(limit):
+        prev = savers.test_progress(failure) if failure else None
+        finish_used = False
+        for _ in range(limit + 1):
             if not self.session_id or self.pinned or getattr(self, "last_kind", "") in ("explore",):
                 return  # read-only questions: a failing test is the answer, not a reason to escalate
             s = st.load(self.session_id, os.getcwd())
             lt = s.get("last_test") or {}
             if not lt.get("failed") or lt.get("ts", 0) <= getattr(self, "_turn_start", 0):
                 return
+            # Nearly done (>= 80 % of checks pass, or progress since the previous run): one "finish" turn on the
+            # same model before escalating, which would reload the whole context on a more expensive one.
+            prog = savers.test_progress(failure) if failure else None
+            nearly = prog and prog[1] and prog[0] / prog[1] >= float(self.policy.get("autopilot", {}).get("finish_ratio", 0.8))
+            improving = prog and prev and prog[0] > prev[0]
+            if not finish_used and (nearly or improving):
+                finish_used = True
+                say("  ↻ shiftwise : %d/%d vérifications OK → on termine avec le même modèle avant de monter" % prog, CYAN)
+                self._turn_start = __import__("time").time()
+                self.send_user("[shiftwise] Presque terminé (%d/%d vérifications passent). Termine le travail restant avec "
+                               "le même soin, puis relance les tests.\nSortie des tests :\n```\n%s\n```" % (prog[0], prog[1], failure))
+                self.pump()
+                prev, failure = prog, self.verify()
+                continue
+            prev = prog or prev
             new = clf.next_rung(self.policy, self.last_tier if self.last_tier is not None else 1)
             t = cfg.tier(self.policy, new)
             if (t["model"], t["effort"]) == (self.model, self.effort):
@@ -326,14 +371,24 @@ class Driver:
                                       "opus_equivalent_usd": round(as_opus, 5), "per_model": per_model,
                                       "prompts": self.prompts_sent, "switches": len(self.switches)}, os.getcwd())
 
+    def summary(self):
+        real, as_opus, per_model = self.cost_breakdown()
+        return {"cost_usd": self.last_result.get("total_cost_usd"), "model_usage": self.last_result.get("modelUsage"),
+                "models": {m: round(c, 5) for m, c in per_model.items()}, "switches": self.switches,
+                "prompts": self.prompts_sent, "verification": getattr(self, "last_verification", None),
+                "opus_token_equivalent_usd": round(as_opus, 5), "usage_limit_hit": self.limited,
+                "session_id": self.session_id}
+
     def write_summary(self):
         self.log_costs()
-        path = os.environ.get("SW_SUMMARY")
-        if not path:
-            return
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump({"cost_usd": self.last_result.get("total_cost_usd"), "model_usage": self.last_result.get("modelUsage"),
-                       "switches": self.switches, "prompts": self.prompts_sent}, fh, ensure_ascii=False, indent=1)
+        data = self.summary()
+        path = os.environ.get("SW_SUMMARY") or getattr(self.args, "summary_file", None)
+        if path:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=1)
+        if JSON_MODE:
+            sys.stdout.write(json.dumps(data, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
 
     # ------------------------------------------------------------------ REPL
     def local_command(self, line):
@@ -345,8 +400,11 @@ class Driver:
             sys.exit(0)
         if parts[0] == "/cost":
             real, as_opus, per_model = self.cost_breakdown()
-            say("coût réel %.4f $ · même travail facturé au prix d'Opus ≈ %.4f $ · économie ≈ %s" % (
-                real, as_opus, "%.0f %%" % (100 * (1 - real / as_opus)) if as_opus else "?"), CYAN)
+            lo, hi = 0.65 * as_opus, as_opus  # bench: Opus needed ~35 % fewer tokens than Haiku for the same tasks
+            say("coût réel %.4f $ · estimation sur Opus : %.4f à %.4f $ · économie estimée %s" % (
+                real, lo, hi, "%.0f à %.0f %%" % (100 * (1 - real / lo), 100 * (1 - real / hi)) if lo else "?"), CYAN)
+            say("  (fourchette : mêmes tokens facturés au prix d'Opus, jusqu'à −35 % de tokens qu'Opus aurait pu consommer ;"
+                " pour une vraie comparaison A/B, rejouer le lot avec bench/run.py)", CYAN)
             for mid, c in sorted(per_model.items(), key=lambda kv: -kv[1]):
                 say("  %s : %.4f $" % (mid, c), CYAN)
             return True
@@ -370,6 +428,8 @@ class Driver:
         return False
 
     def read_prompt(self):
+        if self.queue is not None:  # non-interactive (-p / --prompt-file): run the given request(s), then exit
+            return self.queue.pop(0) if self.queue else None
         try:
             lines = [input("%s› %s" % (BOLD, RST))]
             while lines[-1].endswith("\\"):
@@ -390,7 +450,7 @@ class Driver:
             self.pinned = True
             model, effort = self.args.model, self.args.effort or "medium"
         else:
-            d = self.apply_learning(clf.classify(first, self.policy))
+            d = self.apply_learning(clf.classify_task(first, self.policy, os.getcwd()))
             if d.get("off") or d.get("neutral"):
                 t = cfg.tier(self.policy, self.policy.get("default_tier", 3))
                 model, effort = t["model"], t["effort"]
@@ -445,10 +505,16 @@ def main():
     parser.add_argument("--effort", help="effort de départ")
     parser.add_argument("--yes-edits", action="store_true", help="autorise Edit/Write sans demander")
     parser.add_argument("--allow-all", action="store_true", help="autorise tous les outils sans demander (autonomie totale ; à réserver à un environnement isolé)")
+    parser.add_argument("-p", "--prompt", action="append", help="mode non interactif : traite cette demande (répétable) puis s'arrête")
+    parser.add_argument("--prompt-file", help="mode non interactif : le contenu du fichier est une demande (multiligne permis)")
+    parser.add_argument("--json", action="store_true", help="à la fin, écrit un rapport JSON sur stdout (coût, modèles, montées, vérification)")
+    parser.add_argument("--summary-file", help="écrit le rapport JSON final dans ce fichier")
     args, extra = parser.parse_known_args()
     if extra[:1] == ["--"]:
         extra = extra[1:]
     signal.signal(signal.SIGPIPE, signal.SIG_DFL) if hasattr(signal, "SIGPIPE") else None
+    global JSON_MODE
+    JSON_MODE = bool(args.json)
     return Driver(args, extra).run()
 
 

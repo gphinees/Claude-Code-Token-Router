@@ -52,9 +52,13 @@ def load_policy(cwd=None):
         policy["_profile"] = profile
     prof = os.environ.get("SHIFTWISE_PROFILE") or policy.get("profile")
     if prof == "auto":
+        # economy only when failures can be verified (a test command is configured or detected): starting low
+        # without a way to check the result would mean a cheap model with no safety net.
+        from . import project
         root = project_dir(cwd)
-        has_tests = any(os.path.isdir(os.path.join(root, t)) for t in ("tests", "test", "__tests__", "spec"))
-        prof = "economy" if has_tests else "balanced"
+        verifiable = bool((policy.get("autopilot") or {}).get("test_command")) or bool(project.detect_test_command(root))
+        prof = "economy" if verifiable else "quality"
+        policy["_verifiable"] = verifiable
     policy["_active_profile"] = prof
     if prof in policy.get("profiles", {}):
         policy = deep_merge(policy, policy["profiles"][prof])

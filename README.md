@@ -40,9 +40,9 @@ your request ──► classify (local, 0 tokens) ──► start low: Haiku / S
                     pass ──► done            fail ──► write a handoff, shift up one gear, retry (max 2)
 ```
 
-- **Routing.** Each request gets a tier, from T0 (trivial) to T6 (frontier), from local rules and your project profile. Uncertain or risky tasks start one gear higher.
+- **Routing.** Each request gets a tier, from T0 (trivial) to T6 (frontier), from local rules and your project profile. Uncertain or risky tasks start one gear higher. When the prompt points to a file (`Read LOT-14.md and do it`), that file is read and classified too.
 - **Verification.** After a code change, `sw` runs your test command itself. It costs no tokens.
-- **Escalation.** Failing tests move the task up one gear: Haiku → Sonnet → Opus → Opus xhigh → Fable. Read-only questions never escalate.
+- **Escalation.** Failing tests move the task up one gear: Haiku → Sonnet → Opus → Opus xhigh → Fable. If most checks already pass, the same model gets one "finish" turn first; a custom check can report progress with a `SHIFTWISE_PROGRESS 7/9` line. Read-only questions never escalate.
 - **Learning.** Per project and per kind of task, Shiftwise starts one gear higher when a kind often needs to climb, and one gear lower after a run of clean first-try passes.
 - **Handoffs.** Before every model change, Shiftwise writes a handoff document (context, progress, decisions) that the incoming model reads first.
 - **Sub-agents.** Every `Agent` call gets a model and an effort level. A sub-agent never runs on a model more expensive than the session's unless a failure was verified.
@@ -58,6 +58,8 @@ claude plugin marketplace add gphinees/shiftwise
 claude plugin install shiftwise@shiftwise
 ```
 
+> **Scope.** Installed with the default user scope, Shiftwise's hooks run in **every** Claude Code session on the machine, scheduled and automated ones included. To limit it to one project, install it there: `claude plugin install shiftwise@shiftwise --scope project`.
+
 Then, in Claude Code:
 
 ```
@@ -72,6 +74,15 @@ sw                      # Claude Code on autopilot: model and effort chosen for 
 sw --yes-edits          # don't ask before Edit/Write
 sw -- --resume <id>     # anything after -- is passed to claude
 ```
+
+**Without a terminal (CI, scripts, automated pipelines):**
+
+```bash
+sw -p "Fix the discount bug in compute_total" --yes-edits --json          # one request, JSON report on stdout
+sw --prompt-file LOT-14.md --allow-all --summary-file report.json       # multi-line request from a file
+```
+
+The JSON report contains the real cost, the models used, every shift, the verification result and an Opus-price estimate. Logs go to stderr. If `claude` isn't on the `PATH` (WSL `bash -c`, cron, CI), `sw` also looks in `~/.local/bin` and the other usual install locations. You can also point to it explicitly: `SW_CLAUDE_BIN=/path/to/claude`.
 
 Inside a session: `/cost` (real cost against the same work billed at Opus prices), `/status`, `/pin opus high` (pin a model), `/auto` (resume automatic routing), `/quit`. To see cumulative savings for the project: `python3 <plugin>/scripts/shiftwise.py report`.
 
@@ -93,9 +104,10 @@ Defaults live in [`config/policy.json`](config/policy.json). You can override an
 
 | Key | Default | Meaning |
 |---|---|---|
-| `profile` | `auto` | `economy` when the project has tests, `balanced` otherwise; `quality` keeps the strongest model |
+| `profile` | `auto` | `economy` when a test command is configured or detected (escalation can then be verified); otherwise `quality`, which starts at the estimated tier because no safety net is possible |
 | `limits.max_model` | `fable` | set to `opus` if Claude Fable 5.2 isn't available on your account |
-| `autopilot.test_command` | auto-detected | e.g. `npm test`, `pytest -q` |
+| `autopilot.test_command` | auto-detected | `npm test`, `make test`, `pytest`, `manage.py test`, `test*.sh`… Set it yourself when the tests need a database or a custom runner, e.g. Odoo: `"odoo -d test_db --test-tags /my_module --stop-after-init"` |
+| `autopilot.finish_ratio` | `0.8` | when at least this share of checks pass, `sw` asks the same model to finish before shifting up |
 | `autopilot.max_auto_escalations` | `2` | retries at a higher gear per request |
 | `savers.compact_output` | `true` | compact noisy command output |
 | `savers.terse` | `false` | telegraphic answers (no measurable gain on the benchmark) |
