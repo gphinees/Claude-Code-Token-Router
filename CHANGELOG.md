@@ -2,6 +2,10 @@
 
 Measured numbers come from the benchmark in `bench/` (see [docs/BENCHMARK.md](docs/BENCHMARK.md)).
 
+## 1.7.1
+- Vague requests (no recognised task type) start low again when a test command exists. The "no lowering" rule now applies only when nothing can verify the result. In 1.7.0, a lot with a custom check started on Opus / medium.
+- `shiftwise.py route` follows the same decision path as `sw` (task documents, project learning) and shows the profile and whether verification is possible.
+
 ## 1.7.0: real-project feedback (Odoo CRM, lot 14)
 - Fixed: `profile-template` / `setup-profile` crashed (missing `templates/shiftwise.json`).
 - Prompts that point to a file ("Read LOT-14.md and do it") are classified from that file's content. Vague prompts no longer start on the lowest gear.

@@ -118,7 +118,8 @@ def classify(text, policy, previous_tier=None, context="main", failed=False):
 
     # 3b. strategy "escalate" (default, from the benchmark): start low, climb only on verified failure
     needed_tier = tier_id
-    if policy.get("strategy", "escalate") == "escalate" and confidence != "low":  # vague request: no lowering
+    # Vague request: lower only when a failure can be verified (otherwise there is no safety net).
+    if policy.get("strategy", "escalate") == "escalate" and (confidence != "low" or policy.get("_verifiable")):
         start = int(policy.get("start_tiers", {}).get(str(tier_id), tier_id))
         if start < tier_id:
             reasons.append("stratégie escalade : départ T%d (besoin estimé T%d), montée seulement si échec vérifié" % (start, tier_id))

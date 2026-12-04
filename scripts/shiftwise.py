@@ -30,7 +30,16 @@ def cmd_route(args, policy):
     if not text:
         print("(aucune tâche fournie)")
         return
-    d = clf.classify(text, policy)
+    # Same decision path as `sw`: referenced task documents + this project's learning.
+    from shiftwise_core import autopilot as ap
+    d = clf.classify_task(text, policy, cfg.project_dir())
+    if not d.get("off") and not d.get("neutral") and not d.get("forced_model"):
+        tier, why = ap.learned_start(policy, d.get("kind"), d["tier"], cfg.project_dir())
+        if why:
+            t = cfg.tier(policy, tier)
+            d = dict(d, tier=tier, tier_name=t["name"], model=t["model"], effort=t["effort"], model_id=policy["models"][t["model"]]["id"],
+                     reasons=d["reasons"] + [why])
+    print("Profil    : %s (vérification %s)" % (policy.get("_active_profile"), "possible" if policy.get("_verifiable") else "impossible : pas de commande de tests"))
     if d.get("off"):
         print("tr:off : aucun routage.")
         return
